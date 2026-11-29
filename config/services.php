@@ -1,0 +1,68 @@
+<?php
+
+return [
+
+    /*
+    |--------------------------------------------------------------------------
+    | Third Party Services
+    |--------------------------------------------------------------------------
+    |
+    | This file is for storing the credentials for third party services such
+    | as Resend, Postmark, AWS, and more. This file provides the de facto
+    | location for this type of information, allowing packages to have
+    | a conventional file to locate the various service credentials.
+    |
+    */
+
+    'postmark' => [
+        'key' => env('POSTMARK_API_KEY'),
+    ],
+
+    'resend' => [
+        'key' => env('RESEND_API_KEY'),
+    ],
+
+    'ses' => [
+        'key' => env('AWS_ACCESS_KEY_ID'),
+        'secret' => env('AWS_SECRET_ACCESS_KEY'),
+        'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
+    ],
+
+    'slack' => [
+        'notifications' => [
+            'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),
+            'channel' => env('SLACK_BOT_USER_DEFAULT_CHANNEL'),
+        ],
+    ],
+
+    // Shipping (docs/05 §5.1): SHIPPING_PROVIDER=melhorenvio|correios
+    'shipping' => [
+        'provider' => env('SHIPPING_PROVIDER', 'melhorenvio'),
+        'origin_cep' => env('SHIPPING_ORIGIN_CEP'),
+    ],
+
+    'melhorenvio' => [
+        'token' => env('MELHORENVIO_TOKEN'),
+        'env' => env('MELHORENVIO_ENV', 'sandbox'),
+        // Required by Melhor Envio: app name + support e-mail.
+        'user_agent' => env('MELHORENVIO_USER_AGENT', env('APP_NAME', 'Loja').' ('.env('MAIL_FROM_ADDRESS', 'contato@example.com').')'),
+    ],
+
+    'correios' => [
+        'user' => env('CORREIOS_USER'),
+        'access_code' => env('CORREIOS_ACCESS_CODE'),
+        'postcard' => env('CORREIOS_POSTCARD'),
+        'contract' => env('CORREIOS_CONTRACT'),
+        'dr' => env('CORREIOS_DR'),
+        'env' => env('CORREIOS_ENV', 'sandbox'),
+        'pac_code' => env('CORREIOS_PAC_CODE', '03298'),
+        'sedex_code' => env('CORREIOS_SEDEX_CODE', '03220'),
+    ],
+
+    'google' => [
+        'client_id' => env('GOOGLE_CLIENT_ID'),
+        'client_secret' => env('GOOGLE_CLIENT_SECRET'),
+        'redirect' => env('GOOGLE_REDIRECT_URI', '/auth/google/callback'),
+    ],
+
+];

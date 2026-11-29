@@ -1,0 +1,61 @@
+@import '@fontsource/inter/400.css';
+@import '@fontsource/inter/500.css';
+@import '@fontsource/inter/600.css';
+@import '@fontsource/inter/700.css';
+@import '@fontsource/sora/600.css';
+@import '@fontsource/sora/700.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/*
+ * Brand tokens (provisional palette from docs/07-design-system.md).
+ * Change colors here only — no Vue component may hardcode a color.
+ */
+:root {
+    --brand: #0f766e;
+    --brand-hover: #115e59;
+    --brand-contrast: #ffffff;
+    --accent: #f97316;
+
+    --bg: #ffffff;
+    --surface: #f6f7f8;
+    --border: #e3e6ea;
+    --text: #15181c;
+    --text-muted: #5b6470;
+
+    --success: #15803d;
+    --warning: #b45309;
+    --danger: #b91c1c;
+    --whatsapp: #25d366;
+    --overlay: rgb(21 24 28 / 0.45); /* scrim behind drawers and modals */
+
+    --radius-sm: 6px;
+    --radius: 10px;
+    --radius-lg: 16px;
+    --shadow-card: 0 1px 2px rgb(0 0 0 / 0.06), 0 4px 12px rgb(0 0 0 / 0.05);
+}
+
+@layer base {
+    html {
+        @apply bg-bg text-ink antialiased;
+    }
+
+    /* 16px inputs avoid iOS zoom on focus. */
+    input,
+    select,
+    textarea {
+        @apply text-base;
+    }
+}
+
+@layer components {
+    .container-store {
+        @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8;
+    }
+
+    .price {
+        @apply font-bold tabular-nums;
+    }
+}

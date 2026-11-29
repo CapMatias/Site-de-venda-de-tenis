@@ -1,0 +1,12 @@
+includes:
+    - vendor/larastan/larastan/extension.neon
+
+parameters:
+    paths:
+        - app/
+        - config/
+        - routes/
+        - database/
+
+    # Raise toward 8+ as the domain code lands (Phase 1 onward).
+    level: 6
