@@ -95,6 +95,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'staff'])->group(fun
     Route::middleware('permission:orders.view')->group(function () {
         Route::get('/pedidos', [OrderController::class, 'index'])->name('orders.index');
         Route::get('/pedidos/{order:id}', [OrderController::class, 'show'])->name('orders.show');
+        Route::get('/pedidos/{order:id}/nota-fiscal', [OrderController::class, 'invoiceFile'])->name('orders.invoice.file');
         Route::post('/pedidos/{order:id}/email', [OrderController::class, 'resend'])->middleware('throttle:10,1')->name('orders.resend');
         Route::post('/pedidos/{order:id}/nota', [OrderController::class, 'note'])->name('orders.note');
     });

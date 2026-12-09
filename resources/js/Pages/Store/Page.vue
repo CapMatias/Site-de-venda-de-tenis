@@ -2,6 +2,7 @@
 import InputError from '@/Components/InputError.vue';
 import JsonLd from '@/Components/JsonLd.vue';
 import Breadcrumbs from '@/Components/Store/Breadcrumbs.vue';
+import TurnstileWidget from '@/Components/Store/TurnstileWidget.vue';
 import StoreLayout from '@/Layouts/StoreLayout.vue';
 import { Head, useForm, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
@@ -18,7 +19,7 @@ const faqLd = computed(() => ({
     mainEntity: props.faq.map((item) => ({ '@type': 'Question', name: item.q, acceptedAnswer: { '@type': 'Answer', text: item.a } })),
 }));
 
-const form = useForm({ name: '', email: '', order: '', message: '', website: '' });
+const form = useForm({ name: '', email: '', order: '', message: '', website: '', turnstile: '' });
 const send = () => form.post('/contato', { preserveScroll: true, onSuccess: () => form.reset() });
 </script>
 
@@ -72,6 +73,10 @@ const send = () => form.post('/contato', { preserveScroll: true, onSuccess: () =
                     </label>
                     <!-- Honeypot for bots; hidden from people and screen readers -->
                     <input v-model="form.website" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" class="absolute -left-[9999px] h-px w-px" />
+                    <div class="sm:col-span-2">
+                        <TurnstileWidget v-model="form.turnstile" />
+                        <InputError :message="form.errors.turnstile" />
+                    </div>
                     <button
                         type="submit"
                         :disabled="form.processing"

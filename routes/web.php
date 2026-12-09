@@ -105,6 +105,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // Pós-venda (docs/05 §5.3–5.5, docs/03 §3.9)
     Route::get('/conta/pedidos', [AccountOrderController::class, 'index'])->name('account.orders');
     Route::get('/conta/pedidos/{order}', [AccountOrderController::class, 'show'])->name('account.orders.show');
+    Route::get('/conta/pedidos/{order}/nota-fiscal', [AccountOrderController::class, 'invoice'])->name('account.orders.invoice');
     Route::get('/conta/pedidos/{order}/troca', [ReturnController::class, 'create'])->name('returns.create');
     Route::post('/conta/pedidos/{order}/troca', [ReturnController::class, 'store'])->middleware('throttle:10,1')->name('returns.store');
     Route::get('/conta/trocas', [ReturnController::class, 'index'])->name('returns.index');

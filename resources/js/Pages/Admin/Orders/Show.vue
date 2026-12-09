@@ -12,7 +12,7 @@ const opts = { preserveScroll: true };
 const post = (path, data = {}, question = null) => (!question || confirm(question)) && router.post(`/admin/pedidos/${props.order.id}/${path}`, data, opts);
 
 const trackingForm = useForm({ tracking_code: props.order.tracking_code ?? '' });
-const invoiceForm = useForm({ invoice_number: props.order.invoice.invoice_number ?? '', invoice_key: props.order.invoice.invoice_key ?? '', invoice_url: props.order.invoice.invoice_url ?? '' });
+const invoiceForm = useForm({ invoice_number: props.order.invoice.invoice_number ?? '', invoice_key: props.order.invoice.invoice_key ?? '', invoice_url: props.order.invoice.invoice_url ?? '', invoice_file: null });
 const noteForm = useForm({ note: '' });
 const refundForm = useForm({ amount: '', reason: '' });
 const cancelForm = useForm({ reason: '' });
@@ -118,7 +118,12 @@ const refund = () => confirm(`Estornar ${refundForm.amount ? `R$ ${refundForm.am
                         <input v-model="invoiceForm.invoice_number" placeholder="Número" aria-label="Número da nota" class="block w-full rounded border-line text-sm" />
                         <input v-model="invoiceForm.invoice_key" placeholder="Chave de acesso (44 dígitos)" aria-label="Chave de acesso" inputmode="numeric" class="block w-full rounded border-line text-sm" />
                         <input v-model="invoiceForm.invoice_url" placeholder="Link do DANFE (https://…)" aria-label="Link do DANFE" class="block w-full rounded border-line text-sm" />
-                        <InputError :message="invoiceForm.errors.invoice_number || invoiceForm.errors.invoice_key || invoiceForm.errors.invoice_url" />
+                        <label class="block text-xs text-ink-muted">
+                            XML ou PDF da nota (opcional)
+                            <input type="file" accept=".xml,.pdf" class="mt-1 block w-full text-sm" @change="invoiceForm.invoice_file = $event.target.files[0] ?? null" />
+                        </label>
+                        <a v-if="order.invoice.file" :href="order.invoice.file" class="block text-sm text-brand underline">Baixar arquivo anexado</a>
+                        <InputError :message="invoiceForm.errors.invoice_number || invoiceForm.errors.invoice_key || invoiceForm.errors.invoice_url || invoiceForm.errors.invoice_file" />
                         <button type="submit" class="min-h-10 rounded border px-3 text-sm font-medium">Salvar nota</button>
                     </form>
                 </Panel>

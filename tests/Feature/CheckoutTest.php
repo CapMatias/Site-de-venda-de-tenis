@@ -363,6 +363,24 @@ it('cancels the order and releases the stock when the Pix expires unpaid', funct
     Mail::assertQueued(OrderUpdateMail::class, fn (OrderUpdateMail $mail) => $mail->kind === 'canceled');
 });
 
+it('keeps a canceled order canceled when a late payment is approved, and flags the refund', function () {
+    $user = buyer();
+    $variant = shoe(stock: 5);
+    $order = placeOrder($this, $user, $variant);
+    fakeMercadoPago(
+        mpPayment(['id' => 556, 'external_reference' => (string) $order->id]),
+        find: mpPayment(['id' => 556, 'status' => 'approved', 'status_detail' => 'accredited', 'external_reference' => (string) $order->id]),
+    );
+    $this->actingAs($user)->post("/checkout/pedido/{$order->number}/pagamento", ['method' => 'pix']);
+    $order->fresh()->update(['status' => OrderStatus::Canceled]);
+
+    mpWebhook($this, '556')->assertOk();
+
+    expect($order->fresh()->status)->toBe(OrderStatus::Canceled)
+        ->and($variant->fresh()->stock)->toBe(5)
+        ->and($order->events()->where('note', 'like', '%estornar pelo painel%')->where('visible_to_customer', false)->exists())->toBeTrue();
+});
+
 it('cancels orders that never got a payment after 30 minutes', function () {
     $variant = shoe(stock: 5);
     $order = placeOrder($this, buyer(), $variant, 2);

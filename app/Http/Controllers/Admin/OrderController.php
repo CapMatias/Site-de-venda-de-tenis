@@ -25,10 +25,13 @@ use App\Services\Money;
 use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\Response as HttpResponse;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /** Pedidos (docs/06): filters, detail and actions. Each action route carries its own permission. */
 class OrderController extends Controller
@@ -106,7 +109,7 @@ class OrderController extends Controller
                 'tracking_url' => $order->trackingUrl(),
                 'label_url' => $order->label_url,
                 'has_label' => $order->shipping_label_id !== null,
-                'invoice' => $order->only(['invoice_number', 'invoice_key', 'invoice_url']),
+                'invoice' => [...$order->only(['invoice_number', 'invoice_key', 'invoice_url']), 'file' => $order->invoice_path ? route('admin.orders.invoice.file', $order) : null],
             ],
             'payments' => $order->payments->map(fn (Payment $p) => [
                 'id' => $p->id,
@@ -218,12 +221,26 @@ class OrderController extends Controller
             'invoice_number' => ['required', 'string', 'max:20'],
             'invoice_key' => ['nullable', 'digits:44'],
             'invoice_url' => ['nullable', 'url:https', 'max:255'],
-        ], ['invoice_key.digits' => 'A chave de acesso tem 44 dígitos.']);
-        $order->fill([...$data, 'invoice_status' => 'issued']);
+            'invoice_file' => ['nullable', 'file', 'mimes:pdf,xml', 'max:2048'],
+        ], ['invoice_key.digits' => 'A chave de acesso tem 44 dígitos.', 'invoice_file.mimes' => 'Envie o XML ou o PDF (DANFE) da nota.']);
+        $order->fill([...Arr::except($data, 'invoice_file'), 'invoice_status' => 'issued']);
+        if ($file = $request->file('invoice_file')) {
+            if ($order->invoice_path) {
+                Storage::disk('local')->delete($order->invoice_path);
+            }
+            $order->invoice_path = $file->storeAs('invoices', "{$order->number}.{$file->guessExtension()}", 'local');
+        }
         Audit::save('order.invoice', $order);
         $this->lifecycle->note($order, "Nota fiscal {$data['invoice_number']} anexada.", $request->user()?->id);
 
         return back()->with('success', 'Nota fiscal salva.');
+    }
+
+    public function invoiceFile(Order $order): StreamedResponse
+    {
+        abort_unless($order->invoice_path && Storage::disk('local')->exists($order->invoice_path), 404);
+
+        return Storage::disk('local')->download($order->invoice_path, 'nota-fiscal-'.basename($order->invoice_path));
     }
 
     public function cancel(Request $request, #[CurrentUser] User $user, Order $order, PaymentProvider $payments, RefundPayment $refund): RedirectResponse

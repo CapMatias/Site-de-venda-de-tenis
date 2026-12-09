@@ -4,6 +4,7 @@ namespace App\Http\Requests\Auth;
 
 use App\Models\User;
 use App\Rules\BrazilianMobile;
+use App\Rules\Turnstile;
 use App\Rules\ValidCpf;
 use App\Support\Cpf;
 use Illuminate\Foundation\Http\FormRequest;
@@ -29,6 +30,7 @@ class RegisterRequest extends FormRequest
             'password' => ['required', 'confirmed', Password::defaults()],
             'terms' => ['accepted'],
             'marketing_opt_in' => ['boolean'],
+            'turnstile' => Turnstile::rules(),
         ];
     }
 

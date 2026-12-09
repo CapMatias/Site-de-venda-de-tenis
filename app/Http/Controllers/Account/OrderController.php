@@ -14,8 +14,10 @@ use App\Models\User;
 use App\Services\Money;
 use App\Services\Settings;
 use Illuminate\Container\Attributes\CurrentUser;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /** Minha conta → Pedidos (docs/05 §5.3): timeline, tracking, 2ª via of Pix/boleto. */
 class OrderController extends Controller
@@ -35,6 +37,13 @@ class OrderController extends Controller
                 'image' => $order->items->first()?->image_path,
             ]),
         ]);
+    }
+
+    public function invoice(#[CurrentUser] User $user, Order $order): StreamedResponse
+    {
+        abort_unless($order->user_id === $user->id && $order->invoice_path && Storage::disk('local')->exists($order->invoice_path), 404);
+
+        return Storage::disk('local')->download($order->invoice_path, 'nota-fiscal-'.basename($order->invoice_path));
     }
 
     public function show(#[CurrentUser] User $user, Order $order, Settings $settings): Response
@@ -67,7 +76,7 @@ class OrderController extends Controller
                     'pix_discount' => $order->pix_discount_cents > 0 ? Money::format($order->pix_discount_cents) : null,
                     'total' => Money::format($order->total_cents),
                 ],
-                'invoice_url' => $order->invoice_url,
+                'invoice_url' => $order->invoice_path ? route('account.orders.invoice', $order) : $order->invoice_url,
                 'tracking_code' => $order->tracking_code,
                 'tracking_url' => $order->trackingUrl(),
             ],

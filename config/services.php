@@ -43,6 +43,11 @@ return [
     ],
 
     // Shipping (docs/05 §5.1): SHIPPING_PROVIDER=melhorenvio|correios
+    'turnstile' => [
+        'site_key' => env('TURNSTILE_SITE_KEY'),
+        'secret' => env('TURNSTILE_SECRET_KEY'),
+    ],
+
     'shipping' => [
         'provider' => env('SHIPPING_PROVIDER', 'melhorenvio'),
         'origin_cep' => env('SHIPPING_ORIGIN_CEP'),

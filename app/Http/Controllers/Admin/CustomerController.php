@@ -47,6 +47,7 @@ class CustomerController extends Controller
     public function show(User $customer): Response
     {
         abort_if($customer->is_staff, 404);
+        Audit::log('customer.viewed', $customer); // docs/08: staff access to personal data is logged
         $customer->load(['addresses', 'orders' => fn ($q) => $q->latest('id')]);
 
         return Inertia::render('Admin/Customers/Show', [

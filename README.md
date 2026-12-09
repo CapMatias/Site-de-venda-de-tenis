@@ -12,7 +12,32 @@ Especificação completa em `CLAUDE.md` e `docs/` (roadmap em `docs/09-roadmap.m
 - [x] Fase 5 — Pós-venda (pedidos e rastreio, avaliações, trocas/devoluções, avise-me e e-mails)
 - [x] Fase 6 — Painel admin (`/admin`): perfis, 2FA, produtos, estoque, pedidos, clientes, marketing, relatórios e configurações
 - [x] Fase 7 — Conteúdo, LGPD, SEO e performance
-- [ ] Fase 8
+- [x] Fase 8 — Nota fiscal, revisão de testes e segurança, checklist de lançamento
+
+## Nota fiscal e segurança (Fase 8)
+- **Nota fiscal:** contrato `InvoiceProvider` com `NullInvoiceProvider` (emissão manual). Em Pedidos, a equipe informa número/chave/link e anexa o XML ou o PDF (DANFE). O arquivo fica no disco privado (`storage/app/private/invoices`) e só baixa quem tem `orders.view` ou o dono do pedido. Bling ou Tiny entram no mesmo contrato quando o cliente escolher.
+- **Turnstile:** cadastro, contato e avise-me pedem o desafio da Cloudflare quando `TURNSTILE_SITE_KEY`/`TURNSTILE_SECRET_KEY` estão no `.env`. Sem as chaves, valem só honeypot e limite de tentativas. Se a Cloudflare cair, o formulário passa (o erro vai para o log).
+- **Auditoria:** abrir a ficha de um cliente no painel grava `customer.viewed` em `audit_logs`.
+- **Dependabot** semanal (Composer, npm) e mensal (GitHub Actions).
+
+### O que depende do cliente antes de lançar (docs/10)
+- Marca, logo, cores, domínio e textos institucionais; CNPJ, razão social, endereço, e-mail e WhatsApp (Painel → Configurações).
+- Conta PJ Mercado Pago verificada, 10x sem juros, chave Pix; `MP_ACCESS_TOKEN`, `MP_PUBLIC_KEY`, `MP_WEBHOOK_SECRET` de produção e o webhook cadastrado.
+- Google Pay / Apple Pay (domínio verificado), se forem usar.
+- Melhor Envio com saldo **ou** contrato Correios (credenciais de produção e `SHIPPING_ORIGIN_CEP`).
+- Nota fiscal: manual (pronto) ou Bling/Tiny (credenciais; a integração ainda precisa ser escrita).
+- Termos, Privacidade e Trocas revisados por advogado.
+- Equipe e perfis; cada pessoa configura o 2FA no primeiro acesso.
+- Contas: Resend (ou outro e-mail, com SPF/DKIM/DMARC), Cloudflare (Turnstile, DNS/WAF), R2 ou S3 para fotos, Sentry ou Flare, Google (login, Search Console, Merchant Center, GA4) e Meta Pixel.
+- Hospedagem (Forge/Ploi ou Laravel Cloud) e onde ficam os backups. Backup diário com 30 dias ainda não está no código: usar o do painel da hospedagem ou instalar `spatie/laravel-backup`.
+- Catálogo real: fotos autorizadas, preços, estoque, pesos e dimensões.
+
+### O que é técnico, na hora do deploy
+- `APP_ENV=production`, `APP_DEBUG=false`, `SESSION_SECURE_COOKIE=true`, `php artisan optimize`, HTTPS.
+- Supervisor com Horizon e `php artisan inertia:start-ssr`; cron `* * * * * php artisan schedule:run`.
+- Compra real com Pix, cartão e boleto e o estorno de cada uma; etiqueta real e reversa.
+- Lighthouse mobile medido em homologação (o servidor de dev não serve para isso).
+- Sitemap (`/sitemap.xml`) e feed (`/feeds/google.xml`) enviados ao Search Console e ao Merchant Center.
 
 ## Conteúdo, LGPD e SEO (Fase 7)
 - **WhatsApp:** botão flutuante ligado/desligado, número, horário e mensagens em **Configurações**. Fora do

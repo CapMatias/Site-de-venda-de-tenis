@@ -7,6 +7,7 @@ import ProductShelf from '@/Components/Store/ProductShelf.vue';
 import ShippingCalculator from '@/Components/Store/ShippingCalculator.vue';
 import RatingStars from '@/Components/Store/RatingStars.vue';
 import SizeSelector from '@/Components/Store/SizeSelector.vue';
+import TurnstileWidget from '@/Components/Store/TurnstileWidget.vue';
 import WishlistButton from '@/Components/Store/WishlistButton.vue';
 import StoreLayout from '@/Layouts/StoreLayout.vue';
 import { gaItem, track } from '@/analytics';
@@ -110,7 +111,7 @@ async function buy(goToCart = false) {
 // --- "Avise-me quando chegar"
 const alertOpen = ref(false);
 const alertSize = ref(null);
-const alertForm = useForm({ variant_id: null, email: '' });
+const alertForm = useForm({ variant_id: null, email: '', turnstile: '' });
 
 function openAlert(s) {
     alertSize.value = s;
@@ -445,6 +446,8 @@ const productLd = computed(() => ({
                             aria-describedby="alert-email-error"
                         />
                         <p v-if="alertForm.errors.email" id="alert-email-error" class="mt-1 text-sm text-danger">{{ alertForm.errors.email }}</p>
+                        <TurnstileWidget v-model="alertForm.turnstile" class="mt-3" />
+                        <p v-if="alertForm.errors.turnstile" class="mt-1 text-sm text-danger">{{ alertForm.errors.turnstile }}</p>
                         <button
                             type="submit"
                             class="mt-4 min-h-11 w-full rounded bg-brand font-semibold text-brand-contrast hover:bg-brand-hover disabled:opacity-60"

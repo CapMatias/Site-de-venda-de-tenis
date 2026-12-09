@@ -87,6 +87,7 @@ class HandleInertiaRequests extends Middleware
             ] : null,
             'analytics' => ['ga4' => $settings->get('ga4_id'), 'pixel' => $settings->get('meta_pixel_id')],
             'consent' => ConsentController::current($request),
+            'turnstile' => config('services.turnstile.secret') ? config('services.turnstile.site_key') : null,
         ];
     }
 }

@@ -43,12 +43,12 @@ class SecurityHeaders
 
         return implode('; ', [
             "default-src 'self'",
-            "script-src 'self' 'nonce-{$nonce}' https://www.googletagmanager.com https://connect.facebook.net {$mp}",
+            "script-src 'self' 'nonce-{$nonce}' https://www.googletagmanager.com https://connect.facebook.net https://challenges.cloudflare.com {$mp}",
             "style-src 'self' 'unsafe-inline' {$mp}",
             "img-src 'self' data: blob: https:",
             "font-src 'self' data: {$mp}",
             "connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://www.facebook.com https://connect.facebook.net {$mp}",
-            "frame-src 'self' https://www.facebook.com {$mp}",
+            "frame-src 'self' https://www.facebook.com https://challenges.cloudflare.com {$mp}",
             "object-src 'none'",
             "base-uri 'self'",
             "form-action 'self'",

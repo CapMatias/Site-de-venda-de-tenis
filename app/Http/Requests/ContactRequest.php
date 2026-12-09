@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Rules\Turnstile;
 use Illuminate\Foundation\Http\FormRequest;
 
 class ContactRequest extends FormRequest
@@ -20,6 +21,7 @@ class ContactRequest extends FormRequest
             'order' => ['nullable', 'string', 'max:30'],
             'message' => ['required', 'string', 'min:10', 'max:3000'],
             'website' => ['nullable', 'string', 'max:200'], // honeypot
+            'turnstile' => Turnstile::rules(),
         ];
     }
 }

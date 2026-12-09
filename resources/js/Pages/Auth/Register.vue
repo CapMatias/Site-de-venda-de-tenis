@@ -4,6 +4,7 @@ import InputError from '@/Components/InputError.vue';
 import InputLabel from '@/Components/InputLabel.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import TextInput from '@/Components/TextInput.vue';
+import TurnstileWidget from '@/Components/Store/TurnstileWidget.vue';
 import GuestLayout from '@/Layouts/GuestLayout.vue';
 import { maskCpf, maskPhone, passwordScore } from '@/masks';
 import { Head, Link, useForm } from '@inertiajs/vue3';
@@ -19,6 +20,7 @@ const form = useForm({
     password_confirmation: '',
     terms: false,
     marketing_opt_in: false, // LGPD: opt-in starts unchecked
+    turnstile: '',
 });
 
 const strength = computed(() => passwordScore(form.password));
@@ -130,6 +132,8 @@ const submit = () => {
                 </label>
             </div>
 
+            <TurnstileWidget v-model="form.turnstile" />
+            <InputError :message="form.errors.turnstile" />
             <PrimaryButton class="w-full" :disabled="form.processing">Criar conta</PrimaryButton>
         </form>
     </GuestLayout>

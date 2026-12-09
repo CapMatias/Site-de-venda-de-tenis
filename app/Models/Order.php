@@ -20,7 +20,7 @@ use Illuminate\Support\Carbon;
  */
 class Order extends Model
 {
-    protected $fillable = ['number', 'user_id', 'status', 'shipping_address', 'shipping_service', 'shipping_cents', 'shipping_days', 'shipping_fallback', 'subtotal_cents', 'discount_cents', 'pix_discount_cents', 'total_cents', 'coupon_code', 'tracking_code', 'label_url', 'invoice_number', 'invoice_key', 'invoice_url', 'invoice_status', 'customer_ip', 'shipping_label_id', 'delivered_at', 'review_invited_at'];
+    protected $fillable = ['number', 'user_id', 'status', 'shipping_address', 'shipping_service', 'shipping_cents', 'shipping_days', 'shipping_fallback', 'subtotal_cents', 'discount_cents', 'pix_discount_cents', 'total_cents', 'coupon_code', 'tracking_code', 'label_url', 'invoice_number', 'invoice_key', 'invoice_url', 'invoice_path', 'invoice_status', 'customer_ip', 'shipping_label_id', 'delivered_at', 'review_invited_at'];
 
     protected function casts(): array
     {
