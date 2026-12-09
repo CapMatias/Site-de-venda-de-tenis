@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Http\Controllers\Store\ConsentController;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Services\Cart\CartService;
@@ -51,6 +52,8 @@ class HandleInertiaRequests extends Middleware
             'cart' => fn () => app(CartSummary::class)->mini(app(CartService::class)->current($request)),
             'lastCep' => fn () => app(CartService::class)->lastCep($request),
             'googleLogin' => filled(config('services.google.client_id')),
+            // WhatsApp button, analytics ids and the visitor's cookie choices (Phase 7).
+            'store' => fn () => $this->store($request),
             // Mega-menu data; invalidated when categories or brands change in the admin (Phase 6).
             'menu' => fn () => Cache::remember('store.menu', now()->addHour(), fn () => [
                 'categories' => Category::query()->whereNull('parent_id')->orderBy('position')->get(['name', 'slug'])->toArray(),
@@ -64,6 +67,26 @@ class HandleInertiaRequests extends Middleware
                 ...(new Ziggy)->toArray(),
                 'location' => $request->url(),
             ],
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private function store(Request $request): array
+    {
+        $settings = app(Settings::class);
+        $number = $settings->get('whatsapp_number');
+
+        return [
+            'whatsapp' => $settings->get('whatsapp_enabled') && filled($number) ? [
+                'number' => $number,
+                'start' => $settings->int('whatsapp_hours_start'),
+                'end' => $settings->int('whatsapp_hours_end'),
+                'message' => $settings->get('whatsapp_message'),
+                'product' => $settings->get('whatsapp_message_product'),
+                'order' => $settings->get('whatsapp_message_order'),
+            ] : null,
+            'analytics' => ['ga4' => $settings->get('ga4_id'), 'pixel' => $settings->get('meta_pixel_id')],
+            'consent' => ConsentController::current($request),
         ];
     }
 }

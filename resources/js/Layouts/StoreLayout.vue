@@ -1,8 +1,10 @@
 <script setup>
 import FlashToast from '@/Components/FlashToast.vue';
+import CookieBanner from '@/Components/Store/CookieBanner.vue';
 import MiniCart from '@/Components/Store/MiniCart.vue';
 import SiteFooter from '@/Components/Store/SiteFooter.vue';
 import SiteHeader from '@/Components/Store/SiteHeader.vue';
+import WhatsAppButton from '@/Components/Store/WhatsAppButton.vue';
 </script>
 
 <template>
@@ -22,7 +24,8 @@ import SiteHeader from '@/Components/Store/SiteHeader.vue';
         <FlashToast />
         <MiniCart />
 
-        <!-- WhatsAppButton and CookieBanner are mounted here in Phase 7 -->
+        <WhatsAppButton />
+        <CookieBanner />
         <slot name="floating" />
     </div>
 </template>

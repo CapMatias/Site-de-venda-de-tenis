@@ -36,6 +36,19 @@ class SettingsController extends Controller
             'exchange_days' => ['Prazo de troca (dias)', ['integer', 'min:7', 'max:90']],
             'defect_days' => ['Prazo para defeito (dias)', ['integer', 'min:30', 'max:365']],
         ],
+        'WhatsApp' => [
+            'whatsapp_enabled' => ['Botão de WhatsApp ligado', ['boolean'], 'bool'],
+            'whatsapp_number' => ['Número (DDI + DDD, só dígitos)', ['nullable', 'regex:/^\d{12,13}$/'], 'text'],
+            'whatsapp_hours_start' => ['Atendimento começa (hora, seg. a sex.)', ['integer', 'min:0', 'max:23']],
+            'whatsapp_hours_end' => ['Atendimento termina (hora)', ['integer', 'min:1', 'max:24', 'gt:whatsapp_hours_start']],
+            'whatsapp_message' => ['Mensagem padrão', ['required', 'string', 'max:200'], 'text'],
+            'whatsapp_message_product' => ['Mensagem no produto ({nome}, {cor}, {url})', ['required', 'string', 'max:200'], 'text'],
+            'whatsapp_message_order' => ['Mensagem no pedido ({numero})', ['required', 'string', 'max:200'], 'text'],
+        ],
+        'Analytics (carrega só após consentimento)' => [
+            'ga4_id' => ['ID do Google Analytics 4 (G-…)', ['nullable', 'regex:/^G-[A-Z0-9]{4,15}$/'], 'text'],
+            'meta_pixel_id' => ['ID do Meta Pixel', ['nullable', 'regex:/^\d{6,20}$/'], 'text'],
+        ],
     ];
 
     public function edit(Settings $settings): Response
@@ -58,13 +71,15 @@ class SettingsController extends Controller
     public function update(Request $request, Settings $settings): RedirectResponse
     {
         $fields = array_merge(...array_values(self::FIELDS));
-        $data = $request->validate(array_map(fn (array $f) => [($f[2] ?? null) === 'states' ? 'nullable' : 'required', ...$f[1]], $fields));
+        $data = $request->validate(array_map(fn (array $f) => [in_array($f[2] ?? null, ['states', 'text'], true) ? 'nullable' : 'required', ...$f[1]], $fields));
 
         $before = $after = [];
         foreach ($fields as $key => $field) {
             $value = match ($field[2] ?? null) {
                 'money' => (int) round((float) $data[$key] * 100),
                 'states' => array_values(array_filter(array_map(fn ($uf) => strtoupper(trim($uf)), explode(',', (string) $data[$key])))),
+                'bool' => (bool) $data[$key],
+                'text' => filled($data[$key]) ? trim((string) $data[$key]) : null,
                 default => (int) $data[$key],
             };
             if ($value !== $settings->get($key)) {

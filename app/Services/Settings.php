@@ -15,7 +15,10 @@ class Settings
 
     public function get(string $key, mixed $default = null): mixed
     {
-        return $this->all()[$key] ?? config("store.{$key}", $default);
+        $all = $this->all();
+
+        // A value saved as null in the panel (e.g. WhatsApp number cleared) must not fall back to the .env default.
+        return array_key_exists($key, $all) ? $all[$key] : config("store.{$key}", $default);
     }
 
     public function int(string $key): int

@@ -6,7 +6,8 @@ import CheckoutLayout from '@/Layouts/CheckoutLayout.vue';
 import { maskCpf, maskPhone } from '@/masks';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { Loader2, MapPin, Pencil, Plus } from 'lucide-vue-next';
-import { computed, ref } from 'vue';
+import { track } from '@/analytics';
+import { computed, onMounted, ref } from 'vue';
 
 // Checkout steps 1–2 and review (docs/05 §5.2). Totals come computed from the server.
 const props = defineProps({
@@ -33,7 +34,14 @@ function saveIdentity() {
 
 // 2. Entrega: saved address or a new one, then PAC or SEDEX.
 const busy = ref(false);
+const analytics = () => ({
+    currency: 'BRL',
+    value: props.summary.totals.total_cents / 100,
+    items: props.summary.items.map((i) => ({ item_name: i.name, item_variant: `${i.color} / ${i.size}`, quantity: i.quantity })),
+});
+onMounted(() => track('begin_checkout', analytics()));
 function choose(data) {
+    if (data.service) track('add_shipping_info', { ...analytics(), shipping_tier: data.service });
     router.post(
         '/checkout/entrega',
         { address_id: props.addressId, service: props.summary.shipping?.selected ?? null, ...data },
@@ -80,7 +88,9 @@ const placeOrder = () =>
 </script>
 
 <template>
-    <Head title="Finalizar compra" />
+    <Head title="Finalizar compra">
+        <meta name="description" content="Finalize sua compra com segurança: identificação, entrega e pagamento." />
+    </Head>
 
     <CheckoutLayout>
         <CheckoutSteps :current="identityDone && !editingIdentity ? 2 : 1" />
@@ -147,7 +157,7 @@ const placeOrder = () =>
                 </section>
 
                 <!-- 2. Entrega -->
-                <section class="rounded-lg bg-bg p-5 shadow-sm" :class="{ 'opacity-60': !identityDone || editingIdentity }" aria-labelledby="etapa-entrega">
+                <section class="rounded-lg bg-bg p-5 shadow-sm" aria-labelledby="etapa-entrega">
                     <h2 id="etapa-entrega" class="font-display text-lg font-bold">2. Entrega</h2>
 
                     <template v-if="identityDone && !editingIdentity">

@@ -51,6 +51,28 @@
 }
 
 @layer components {
+    /* Rich text from the admin editor (product descriptions, institutional pages). */
+    .prose-store h2 {
+        @apply mt-6 font-display text-xl font-bold text-ink;
+    }
+    .prose-store h3 {
+        @apply mt-4 font-semibold text-ink;
+    }
+    .prose-store p,
+    .prose-store ul,
+    .prose-store ol {
+        @apply mt-3;
+    }
+    .prose-store ul {
+        @apply list-disc pl-5;
+    }
+    .prose-store ol {
+        @apply list-decimal pl-5;
+    }
+    .prose-store a {
+        @apply font-medium text-brand underline;
+    }
+
     .container-store {
         @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8;
     }

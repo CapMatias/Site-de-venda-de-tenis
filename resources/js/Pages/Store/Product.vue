@@ -9,11 +9,12 @@ import RatingStars from '@/Components/Store/RatingStars.vue';
 import SizeSelector from '@/Components/Store/SizeSelector.vue';
 import WishlistButton from '@/Components/Store/WishlistButton.vue';
 import StoreLayout from '@/Layouts/StoreLayout.vue';
+import { gaItem, track } from '@/analytics';
 import { miniCartOpen } from '@/miniCart';
 import { Dialog, DialogPanel, DialogTitle } from '@headlessui/vue';
 import { Head, router, useForm, usePage } from '@inertiajs/vue3';
 import { BadgeCheck, Bell, Minus, Plus, ShieldCheck, Truck, X } from 'lucide-vue-next';
-import { computed, nextTick, ref } from 'vue';
+import { computed, nextTick, onMounted, ref } from 'vue';
 
 const props = defineProps({
     product: Object,
@@ -30,6 +31,8 @@ const page = usePage();
 // --- Color: switching updates photos, price and sizes without a request, and the URL (?cor=)
 const colorSlug = ref(props.selectedColor);
 const color = computed(() => props.product.colors.find((c) => c.slug === colorSlug.value) ?? props.product.colors[0]);
+const analyticsItem = (extra = {}) => gaItem({ ...props.product, price: color.value.price }, { item_variant: color.value.name, ...extra });
+onMounted(() => track('view_item', { currency: 'BRL', value: color.value.price.cents / 100, items: [analyticsItem()] }));
 const imageIndex = ref(0);
 const image = computed(() => color.value.images[imageIndex.value] ?? color.value.images[0]);
 
@@ -92,6 +95,11 @@ async function buy(goToCart = false) {
             onStart: () => (adding.value = true),
             onFinish: () => (adding.value = false),
             onSuccess: () => {
+                track('add_to_cart', {
+                    currency: 'BRL',
+                    value: (color.value.price.cents * quantity.value) / 100,
+                    items: [analyticsItem({ item_variant: `${color.value.name} / ${size.value.size}`, quantity: quantity.value })],
+                });
                 if (!goToCart) miniCartOpen.value = true;
             },
             onError: (errors) => (notice.value = errors.quantity ?? errors.variant_id ?? 'Não foi possível adicionar. Tente de novo.'),

@@ -5,6 +5,7 @@ import { Link, usePage } from '@inertiajs/vue3';
 import {
     BarChart3,
     Boxes,
+    FileText,
     History,
     LayoutDashboard,
     Megaphone,
@@ -39,6 +40,7 @@ const allItems = [
     { label: 'Trocas', href: '/admin/trocas', icon: RotateCcw, can: ['returns.approve', 'returns.receive'] },
     { label: 'Relatórios', href: '/admin/relatorios', icon: BarChart3, can: ['reports.view'] },
     { label: 'Equipe', href: '/admin/equipe', icon: ShieldCheck, can: ['users.manage'] },
+    { label: 'Páginas', href: '/admin/paginas', icon: FileText, can: ['settings.manage'] },
     { label: 'Configurações', href: '/admin/configuracoes', icon: Settings, can: ['settings.manage'] },
     { label: 'Auditoria', href: '/admin/auditoria', icon: History, can: ['audit.view'] },
 ];

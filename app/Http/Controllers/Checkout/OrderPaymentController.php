@@ -56,6 +56,7 @@ class OrderPaymentController extends Controller
                     'discount' => $order->discount_cents > 0 ? Money::format($order->discount_cents) : null,
                     'pix_discount' => $order->pix_discount_cents > 0 ? Money::format($order->pix_discount_cents) : null,
                     'total' => Money::format($order->total_cents),
+                    'total_cents' => $order->total_cents, // analytics value
                     'card_total' => Money::format($cardTotal),
                     'card_total_cents' => $cardTotal,
                     'pix_total' => Money::format(Money::pixPrice($goods) + $order->shipping_cents),

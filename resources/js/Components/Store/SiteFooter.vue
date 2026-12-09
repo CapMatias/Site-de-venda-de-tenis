@@ -6,6 +6,8 @@ import { footerLinks, paymentMethods } from '@/navigation';
 
 const page = usePage();
 const brand = computed(() => page.props.brand);
+const whatsapp = computed(() => page.props.store?.whatsapp);
+const cookiePreferences = () => window.dispatchEvent(new Event('cookie-preferences'));
 const year = new Date().getFullYear();
 const socials = computed(() =>
     [
@@ -35,6 +37,9 @@ const socials = computed(() =>
                     <li v-for="l in footerLinks.institutional" :key="l.href">
                         <Link :href="l.href" class="text-ink-muted hover:text-brand">{{ l.label }}</Link>
                     </li>
+                    <li>
+                        <button type="button" class="text-ink-muted hover:text-brand" @click="cookiePreferences">Preferências de cookies</button>
+                    </li>
                 </ul>
             </nav>
 
@@ -53,8 +58,8 @@ const socials = computed(() =>
                     <li>
                         <a :href="`mailto:${brand.contact.email}`" class="hover:text-brand">{{ brand.contact.email }}</a>
                     </li>
-                    <li>
-                        <a :href="`https://wa.me/${brand.contact.whatsapp}`" target="_blank" rel="noopener" class="hover:text-brand">
+                    <li v-if="whatsapp">
+                        <a :href="`https://wa.me/${whatsapp.number}`" target="_blank" rel="noopener" class="hover:text-brand">
                             WhatsApp
                         </a>
                     </li>

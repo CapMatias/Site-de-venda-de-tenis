@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\CustomerController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\MarketingController;
 use App\Http\Controllers\Admin\OrderController;
+use App\Http\Controllers\Admin\PageController;
 use App\Http\Controllers\Admin\ProductColorController;
 use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Admin\ProductCsvController;
@@ -150,5 +151,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'staff'])->group(fun
     Route::middleware('permission:settings.manage')->group(function () {
         Route::get('/configuracoes', [SettingsController::class, 'edit'])->name('settings.edit');
         Route::put('/configuracoes', [SettingsController::class, 'update'])->name('settings.update');
+        Route::get('/paginas/{page:slug?}', [PageController::class, 'edit'])->name('pages.edit');
+        Route::put('/paginas/{page:slug}', [PageController::class, 'update'])->name('pages.update');
     });
 });

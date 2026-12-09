@@ -6,7 +6,8 @@ import StoreLayout from '@/Layouts/StoreLayout.vue';
 import { Dialog, DialogPanel, DialogTitle } from '@headlessui/vue';
 import { Head, router } from '@inertiajs/vue3';
 import { SlidersHorizontal, X } from 'lucide-vue-next';
-import { computed, ref } from 'vue';
+import { gaItem, track } from '@/analytics';
+import { computed, onMounted, ref, watch } from 'vue';
 
 const props = defineProps({
     title: String,
@@ -24,6 +25,13 @@ const props = defineProps({
 });
 
 const filters = computed(() => (Array.isArray(props.filters) ? {} : props.filters));
+
+const trackList = () =>
+    track('view_item_list', { item_list_name: props.title, items: props.products.map((p, index) => gaItem(p, { index })) });
+onMounted(() => {
+    trackList();
+    watch(() => props.products, trackList);
+});
 const mobileOpen = ref(false);
 const mobilePanel = ref(null);
 const loadingMore = ref(false);
@@ -157,6 +165,7 @@ function clearAll() {
                 </aside>
 
                 <section aria-label="Produtos">
+                    <h2 class="sr-only">Produtos</h2>
                     <ul v-if="products.length" class="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 xl:grid-cols-4">
                         <li v-for="(product, i) in products" :key="product.id">
                             <ProductCard :product="product" :eager="i < 4" />

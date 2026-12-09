@@ -18,7 +18,7 @@ use Inertia\Response;
 
 class CatalogController extends Controller
 {
-    private const GENDER_PAGES = [
+    public const GENDER_PAGES = [
         'masculino' => [Gender::Male, 'Tênis masculinos'],
         'feminino' => [Gender::Female, 'Tênis femininos'],
         'infantil' => [Gender::Kids, 'Tênis infantis'],

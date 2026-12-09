@@ -10,6 +10,21 @@
 
 return [
 
+    // Floating WhatsApp button (docs/03 §3.1). Hidden while the number is not a valid one.
+    'whatsapp_enabled' => true,
+    'whatsapp_number' => preg_match('/^\d{12,13}$/', (string) env('BRAND_SAC_WHATSAPP')) ? env('BRAND_SAC_WHATSAPP') : null,
+    'whatsapp_hours_start' => 9,   // Brasília time, Monday to Friday
+    'whatsapp_hours_end' => 18,
+    'whatsapp_message' => 'Olá! Vim pelo site e gostaria de ajuda.',
+    'whatsapp_message_product' => 'Olá! Tenho uma dúvida sobre o {nome} ({cor}) — {url}',
+    'whatsapp_message_order' => 'Olá! Preciso de ajuda com o pedido nº {numero}',
+
+    // Loaded in the browser only after cookie consent (docs/08 LGPD).
+    'ga4_id' => env('GA4_MEASUREMENT_ID') ?: null,
+    'meta_pixel_id' => env('META_PIXEL_ID') ?: null,
+    // Bump when the cookie categories or the policy change: everyone is asked again.
+    'consent_version' => '2026-12',
+
     // Version of Terms of use + Privacy policy shown at sign-up. Bump when the texts change.
     'terms_version' => '2026-11-28',
 

@@ -11,7 +11,6 @@ use App\Services\Providers\CorreiosShippingProvider;
 use App\Services\Providers\MelhorEnvioShippingProvider;
 use App\Services\Providers\MercadoPagoPaymentProvider;
 use App\Services\Providers\ViaCepProvider;
-use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 use Laravel\Fortify\Fortify;
@@ -45,8 +44,6 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        Vite::prefetch(concurrency: 3);
-
         Password::defaults(fn () => Password::min(8)->letters()->numbers());
     }
 }

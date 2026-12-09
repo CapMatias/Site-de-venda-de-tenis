@@ -16,17 +16,29 @@ use App\Http\Controllers\Store\CartItemController;
 use App\Http\Controllers\Store\CartShippingController;
 use App\Http\Controllers\Store\CatalogController;
 use App\Http\Controllers\Store\CepController;
+use App\Http\Controllers\Store\ConsentController;
 use App\Http\Controllers\Store\HomeController;
+use App\Http\Controllers\Store\PageController;
 use App\Http\Controllers\Store\PlaceholderImageController;
 use App\Http\Controllers\Store\ProductController;
 use App\Http\Controllers\Store\ReviewHelpfulController;
 use App\Http\Controllers\Store\SearchSuggestionController;
+use App\Http\Controllers\Store\SeoController;
 use App\Http\Controllers\Store\ShippingQuoteController;
 use App\Http\Controllers\Store\StockAlertController;
 use App\Http\Controllers\Webhooks\MercadoPagoWebhookController;
+use App\Models\Page;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', HomeController::class)->name('home');
+
+// SEO, feeds, institutional pages and cookie consent (Phase 7)
+Route::get('/sitemap.xml', [SeoController::class, 'sitemap'])->name('sitemap');
+Route::get('/robots.txt', [SeoController::class, 'robots'])->name('robots');
+Route::get('/feeds/google.xml', [SeoController::class, 'googleFeed'])->name('feeds.google');
+Route::get('/{page}', [PageController::class, 'show'])->whereIn('page', Page::SLUGS)->name('pages.show');
+Route::post('/contato', [PageController::class, 'contact'])->middleware('throttle:5,1')->name('contact.store');
+Route::post('/cookies/consentimento', [ConsentController::class, 'store'])->middleware('throttle:20,1')->name('consent.store');
 
 // Catalog (docs/03 §3.2–3.5)
 Route::get('/busca', [CatalogController::class, 'search'])->name('search');

@@ -19,6 +19,8 @@ const save = () => form.put('/admin/configuracoes', { preserveScroll: true });
                     <label v-for="f in fields" :key="f.key">
                         {{ f.label }}
                         <input v-if="f.kind === 'states'" v-model="form[f.key]" placeholder="SP, RJ" class="mt-1 w-full rounded border-line uppercase" />
+                        <input v-else-if="f.kind === 'bool'" v-model="form[f.key]" type="checkbox" class="ml-2 rounded border-line" />
+                        <input v-else-if="f.kind === 'text'" v-model="form[f.key]" type="text" class="mt-1 w-full rounded border-line" />
                         <input v-else v-model="form[f.key]" type="number" :step="f.kind === 'money' ? '0.01' : '1'" min="0" required class="mt-1 w-full rounded border-line" />
                         <InputError :message="form.errors[f.key]" />
                     </label>

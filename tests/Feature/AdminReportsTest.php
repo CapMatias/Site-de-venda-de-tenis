@@ -29,7 +29,9 @@ it('exports sales reports as CSV for the chosen period', function () {
 it('saves commercial settings with audit, only for admins', function () {
     $form = ['pix_discount_percent' => 7, 'pix_expires_minutes' => 30, 'boleto_due_days' => 3, 'max_installments_no_interest' => 6, 'min_installment_cents' => '25.00',
         'handling_days' => 2, 'shipping_extra_cents' => '1.50', 'shipping_extra_percent' => 0, 'free_shipping_min_cents' => '399.90', 'free_shipping_states' => 'sp, rj',
-        'max_quantity_per_item' => 5, 'low_stock_threshold' => 3, 'regret_days' => 7, 'exchange_days' => 30, 'defect_days' => 90];
+        'max_quantity_per_item' => 5, 'low_stock_threshold' => 3, 'regret_days' => 7, 'exchange_days' => 30, 'defect_days' => 90,
+        'whatsapp_enabled' => true, 'whatsapp_number' => '', 'whatsapp_hours_start' => 9, 'whatsapp_hours_end' => 18,
+        'whatsapp_message' => 'Olá!', 'whatsapp_message_product' => 'Olá! {nome}', 'whatsapp_message_order' => 'Pedido {numero}', 'ga4_id' => '', 'meta_pixel_id' => ''];
 
     asStaff($this, staffUser('Gerente'))->put('/admin/configuracoes', $form)->assertForbidden();
     asStaff($this, staffUser())->put('/admin/configuracoes', $form)->assertSessionHasNoErrors();

@@ -19,6 +19,7 @@ defineProps({
                 width="400"
                 height="400"
                 :loading="eager ? 'eager' : 'lazy'"
+                :fetchpriority="eager ? 'high' : 'auto'"
                 decoding="async"
                 class="h-full w-full object-cover transition-opacity duration-300"
                 :class="product.image_hover ? 'group-hover:opacity-0' : ''"

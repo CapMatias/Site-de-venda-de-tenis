@@ -1,5 +1,4 @@
 <script setup>
-import { Star } from 'lucide-vue-next';
 import { computed } from 'vue';
 
 const props = defineProps({
@@ -8,21 +7,17 @@ const props = defineProps({
     size: { type: String, default: 'sm' }, // sm | lg
 });
 
-const fill = (i) => Math.max(0, Math.min(1, props.rating - (i - 1))) * 100;
 const label = computed(() => `${props.rating.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} de 5 estrelas`);
-const iconClass = computed(() => (props.size === 'lg' ? 'h-5 w-5' : 'h-3.5 w-3.5'));
+// Text glyphs instead of 10 SVGs per card: listing pages render dozens of these.
+const percent = computed(() => Math.max(0, Math.min(100, (props.rating / 5) * 100)));
 </script>
 
 <template>
     <div class="flex items-center gap-1">
         <span class="sr-only">{{ label }}</span>
-        <span class="flex" aria-hidden="true">
-            <span v-for="i in 5" :key="i" class="relative">
-                <Star :class="iconClass" class="text-line" fill="currentColor" :stroke-width="0" />
-                <span class="absolute inset-0 overflow-hidden" :style="{ width: `${fill(i)}%` }">
-                    <Star :class="iconClass" class="text-warning" fill="currentColor" :stroke-width="0" />
-                </span>
-            </span>
+        <span class="relative inline-block whitespace-nowrap leading-none tracking-tight" :class="size === 'lg' ? 'text-xl' : 'text-sm'" aria-hidden="true">
+            <span class="text-line">★★★★★</span>
+            <span class="absolute inset-0 overflow-hidden text-warning" :style="{ width: `${percent}%` }">★★★★★</span>
         </span>
         <span v-if="count !== null" class="text-xs text-ink-muted">({{ count }}<span class="sr-only"> avaliações</span>)</span>
     </div>

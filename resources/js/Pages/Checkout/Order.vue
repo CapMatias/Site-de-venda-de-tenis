@@ -2,6 +2,7 @@
 import CardBrick from '@/Components/Checkout/CardBrick.vue';
 import CheckoutSteps from '@/Components/Checkout/CheckoutSteps.vue';
 import WalletBrick from '@/Components/Checkout/WalletBrick.vue';
+import { track } from '@/analytics';
 import CheckoutLayout from '@/Layouts/CheckoutLayout.vue';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { CheckCircle2, Clock, Copy, Loader2, XCircle } from 'lucide-vue-next';
@@ -40,7 +41,13 @@ const showOptions = ref(!waiting.value);
 const total = computed(() => (waiting.value || paid.value ? props.order.totals.total : method.value === 'pix' ? props.order.totals.pix_total : props.order.totals.card_total));
 
 const sending = ref(false);
+const analytics = () => ({
+    currency: 'BRL',
+    value: props.order.totals.total_cents / 100,
+    items: props.order.items.map((i) => ({ item_name: i.name, item_variant: `${i.color} / ${i.size}`, quantity: i.quantity })),
+});
 function pay(data) {
+    track('add_payment_info', { ...analytics(), payment_type: data.method });
     return new Promise((resolve) => {
         router.post(`/checkout/pedido/${props.order.number}/pagamento`, data, {
             preserveScroll: true,
@@ -72,6 +79,17 @@ async function checkStatus() {
     if (body.status !== props.order.status || body.payment !== props.payment?.status) router.reload({ preserveScroll: true });
 }
 onMounted(() => {
+    // purchase once per order, even if the confirmation page is reloaded
+    watch(
+        paid,
+        (isPaid) => {
+            const key = `purchase-${props.order.number}`;
+            if (!isPaid || localStorage.getItem(key)) return;
+            localStorage.setItem(key, '1');
+            track('purchase', { transaction_id: props.order.number, ...analytics() });
+        },
+        { immediate: true },
+    );
     clock = setInterval(() => (now.value = Date.now()), 1000);
     watch(
         waiting,

@@ -11,7 +11,23 @@ Especificação completa em `CLAUDE.md` e `docs/` (roadmap em `docs/09-roadmap.m
 - [x] Fase 4 — Checkout e pagamentos (Mercado Pago: Pix, cartão, boleto e conta Mercado Pago)
 - [x] Fase 5 — Pós-venda (pedidos e rastreio, avaliações, trocas/devoluções, avise-me e e-mails)
 - [x] Fase 6 — Painel admin (`/admin`): perfis, 2FA, produtos, estoque, pedidos, clientes, marketing, relatórios e configurações
-- [ ] Fases 7 e 8
+- [x] Fase 7 — Conteúdo, LGPD, SEO e performance
+- [ ] Fase 8
+
+## Conteúdo, LGPD e SEO (Fase 7)
+- **WhatsApp:** botão flutuante ligado/desligado, número, horário e mensagens em **Configurações**. Fora do
+  horário (seg–sex, America/Sao_Paulo) mostra "Respondemos a partir das Xh". Sem número, o botão some.
+- **Páginas institucionais** (sobre, trocas, privacidade, termos, FAQ, contato…) editáveis em **Páginas**
+  (`/admin/paginas`, permissão `settings.manage`). Os textos padrão são modelos: revise com um advogado.
+  Tokens como `{empresa}`, `{cnpj}` e `{arrependimento}` são trocados pelos dados do `.env`/configurações.
+- **Cookies:** banner com Aceitar / Recusar / Personalizar. O consentimento fica na tabela `consents` e num
+  cookie de 180 dias; mudar `store.consent_version` pede o aceite de novo. GA4 e Meta Pixel (IDs em
+  **Configurações**) só carregam após o consentimento da categoria certa.
+- **SEO:** `/sitemap.xml`, `/robots.txt` e o feed do Google Shopping em `/feeds/google.xml` (cache de 1 h).
+- **Segurança:** CSP com nonce, HSTS (só em HTTPS), `nosniff`, `X-Frame-Options` e `Permissions-Policy`.
+- **Performance (produção):** ative gzip/brotli no Nginx, PHP-FPM com OPcache, `APP_DEBUG=false` e
+  `php artisan optimize`. O servidor local (`artisan serve`) não comprime nem paraleliza: o Lighthouse local
+  fica abaixo do que a loja entrega em produção. Meça as metas (≥ 90, LCP < 2,5 s) no ambiente de staging.
 
 ## Painel admin (Fase 6)
 1. Cadastre-se na loja com o e-mail do responsável e promova a conta:

@@ -161,6 +161,7 @@ class CartSummary
                     default => Money::format($shippingCents),
                 },
                 'total' => Money::format($calc['total']),
+                'total_cents' => $calc['total'], // analytics value
                 // Pix discount applies to (subtotal − coupon), never to shipping (docs/04).
                 'pix' => Money::format(Money::pixPrice($calc['goods']) + ($shippingCents ?? 0)),
                 'pix_percent' => $this->settings->int('pix_discount_percent'),

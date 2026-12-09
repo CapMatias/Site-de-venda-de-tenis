@@ -1,4 +1,5 @@
 <script setup>
+import { track } from '@/analytics';
 import { router, usePage } from '@inertiajs/vue3';
 import { Heart } from 'lucide-vue-next';
 import { computed, ref } from 'vue';
@@ -18,6 +19,7 @@ const active = computed(() => optimistic.value ?? (page.props.wishlist ?? []).in
 function toggle() {
     const next = !active.value;
     optimistic.value = page.props.auth.user ? next : null;
+    if (next && page.props.auth.user) track('add_to_wishlist', { items: [{ item_id: props.productSlug }] });
     router.post(`/favoritos/${props.productSlug}`, {}, {
         preserveScroll: true,
         preserveState: true,
