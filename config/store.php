@@ -28,6 +28,14 @@ return [
 
     // Shipping (docs/05-frete-e-pedidos.md)
     'free_shipping_min_cents' => 29900,
+    // Exchanges and returns (docs/05 §5.5), days after delivery
+    'regret_days' => 7,     // CDC art. 49 — approved automatically
+    'exchange_days' => 30,
+    'defect_days' => 90,    // CDC art. 26
+
+    // Internal alerts (new paid order, chargeback, low stock, webhook failure)
+    'alerts_email' => env('STORE_ALERTS_EMAIL', env('BRAND_SAC_EMAIL')),
+
     'handling_days' => 1,           // added to the carrier's days (separação)
     'shipping_extra_cents' => 0,    // packaging margin per order
     'shipping_extra_percent' => 0,

@@ -6,6 +6,7 @@ use App\Models\Brand;
 use App\Models\Category;
 use App\Services\Cart\CartService;
 use App\Services\Cart\CartSummary;
+use App\Services\Settings;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Inertia\Middleware;
@@ -41,7 +42,9 @@ class HandleInertiaRequests extends Middleware
             'auth' => [
                 'user' => $request->user()?->only(['id', 'name', 'email', 'email_verified_at']),
             ],
-            'brand' => fn () => config('brand'),
+            'brand' => fn () => [...config('brand'), 'announcements' => app(Settings::class)->get('announcements', config('brand.announcements'))],
+            // Admin menu visibility only; routes check permissions on the server.
+            'permissions' => fn () => $request->user()?->is_staff ? $request->user()->getAllPermissions()->pluck('name') : [],
             // Product ids in the wishlist, for the heart buttons.
             'wishlist' => fn () => $request->user()?->wishlists()->pluck('product_id')->all() ?? [],
             // Mini-cart and header badge (read-only; the cart page recomputes everything).

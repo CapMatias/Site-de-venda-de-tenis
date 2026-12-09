@@ -3,15 +3,18 @@
 namespace App\Providers;
 
 use App\Contracts\CepProvider;
+use App\Contracts\PaymentProvider;
 use App\Contracts\ShippingProvider;
 use App\Services\CepLookup;
 use App\Services\Providers\BrasilApiCepProvider;
 use App\Services\Providers\CorreiosShippingProvider;
 use App\Services\Providers\MelhorEnvioShippingProvider;
+use App\Services\Providers\MercadoPagoPaymentProvider;
 use App\Services\Providers\ViaCepProvider;
 use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
+use Laravel\Fortify\Fortify;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -20,10 +23,15 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        // Only the 2FA actions are used; login stays with Breeze and the admin has its own 2FA screens.
+        Fortify::ignoreRoutes();
+
         // ViaCEP first, BrasilAPI as fallback (docs/03 §3.8).
         $this->app->when(CepLookup::class)
             ->needs(CepProvider::class)
             ->give([ViaCepProvider::class, BrasilApiCepProvider::class]);
+
+        $this->app->bind(PaymentProvider::class, MercadoPagoPaymentProvider::class);
 
         // SHIPPING_PROVIDER=melhorenvio|correios (docs/05 §5.1).
         $this->app->bind(ShippingProvider::class, fn ($app) => match (config('services.shipping.provider')) {

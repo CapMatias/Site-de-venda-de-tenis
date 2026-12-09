@@ -7,7 +7,12 @@ use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
 
+/**
+ * @property Carbon|null $starts_at
+ * @property Carbon|null $ends_at
+ */
 class Banner extends Model
 {
     /** @use HasFactory<BannerFactory> */

@@ -26,6 +26,9 @@
     },
     "dependencies": {
         "@headlessui/vue": "^1.7.23",
+        "@tiptap/pm": "^3.35.1",
+        "@tiptap/starter-kit": "^3.35.1",
+        "@tiptap/vue-3": "^3.35.1",
         "lucide-vue-next": "^1.0.0"
     },
     "overrides": {

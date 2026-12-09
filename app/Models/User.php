@@ -15,6 +15,8 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
+use Laravel\Fortify\TwoFactorAuthenticatable;
+use Spatie\Permission\Traits\HasRoles;
 
 /**
  * @property Carbon|null $birth_date
@@ -22,14 +24,18 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $terms_accepted_at
  * @property Carbon|null $marketing_opt_in_at
  * @property bool $marketing_opt_in
+ * @property bool $is_staff
+ * @property Carbon|null $deactivated_at
+ * @property Carbon|null $two_factor_confirmed_at
+ * @property string|null $two_factor_secret
  */
 // is_staff is deliberately not fillable: staff access is granted only by explicit code paths.
 #[Fillable(['name', 'email', 'password', 'cpf', 'phone', 'birth_date', 'marketing_opt_in', 'marketing_opt_in_at', 'google_id', 'terms_accepted_at', 'terms_version'])]
-#[Hidden(['password', 'remember_token', 'two_factor_secret', 'google_id'])]
+#[Hidden(['password', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes', 'google_id'])]
 class User extends Authenticatable implements MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable, SoftDeletes;
+    use HasFactory, HasRoles, Notifiable, SoftDeletes, TwoFactorAuthenticatable;
 
     public function sendEmailVerificationNotification(): void
     {
@@ -60,6 +66,12 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->hasMany(Wishlist::class);
     }
 
+    /** @return HasMany<Review, $this> */
+    public function reviews(): HasMany
+    {
+        return $this->hasMany(Review::class);
+    }
+
     /** @return HasOne<Cart, $this> */
     public function cart(): HasOne
     {
@@ -80,7 +92,8 @@ class User extends Authenticatable implements MustVerifyEmail
             'is_staff' => 'boolean',
             'marketing_opt_in' => 'boolean',
             'marketing_opt_in_at' => 'datetime',
-            'two_factor_secret' => 'encrypted',
+            'deactivated_at' => 'datetime',
+            'two_factor_confirmed_at' => 'datetime',
             'terms_accepted_at' => 'datetime',
         ];
     }

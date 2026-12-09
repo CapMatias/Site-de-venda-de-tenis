@@ -17,7 +17,7 @@ use Illuminate\Support\Carbon;
  */
 class Cart extends Model
 {
-    protected $fillable = ['user_id', 'token', 'coupon_code', 'last_activity_at', 'abandoned_notified_at'];
+    protected $fillable = ['user_id', 'token', 'coupon_code', 'last_activity_at', 'abandoned_notified_at', 'abandoned_emails'];
 
     protected function casts(): array
     {

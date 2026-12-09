@@ -14,8 +14,12 @@ class AccountHomeController extends Controller
         $user = $request->user();
 
         return Inertia::render('Dashboard', [
-            // Last order summary arrives with orders in Phase 4/5.
+            'lastOrder' => ($last = $user->orders()->latest('id')->first()) ? [
+                'number' => $last->number,
+                'status' => $last->status->label(),
+            ] : null,
             'counts' => [
+                'orders' => $user->orders()->count(),
                 'addresses' => $user->addresses()->count(),
                 'wishlist' => $user->wishlists()->count(),
             ],

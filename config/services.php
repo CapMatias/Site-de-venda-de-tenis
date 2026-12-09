@@ -35,10 +35,26 @@ return [
         ],
     ],
 
+    // Payments (docs/04). The public key goes to the browser; the others never do.
+    'mercadopago' => [
+        'access_token' => env('MP_ACCESS_TOKEN'),
+        'public_key' => env('MP_PUBLIC_KEY'),
+        'webhook_secret' => env('MP_WEBHOOK_SECRET'),
+    ],
+
     // Shipping (docs/05 §5.1): SHIPPING_PROVIDER=melhorenvio|correios
     'shipping' => [
         'provider' => env('SHIPPING_PROVIDER', 'melhorenvio'),
         'origin_cep' => env('SHIPPING_ORIGIN_CEP'),
+        // Store address for return labels (Melhor Envio "to").
+        'origin' => [
+            'address' => env('SHIPPING_ORIGIN_STREET'),
+            'number' => env('SHIPPING_ORIGIN_NUMBER'),
+            'district' => env('SHIPPING_ORIGIN_DISTRICT'),
+            'city' => env('SHIPPING_ORIGIN_CITY'),
+            'state_abbr' => env('SHIPPING_ORIGIN_STATE'),
+            'phone' => env('SHIPPING_ORIGIN_PHONE'),
+        ],
     ],
 
     'melhorenvio' => [

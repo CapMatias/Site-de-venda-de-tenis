@@ -5,6 +5,8 @@ namespace App\Services\Cart;
 use App\Actions\Cart\ApplyCoupon;
 use App\Actions\Shipping\QuoteShipping;
 use App\Data\CouponResult;
+use App\Data\ShippingEstimate;
+use App\Data\ShippingQuote;
 use App\Enums\ShippingService;
 use App\Exceptions\CouponRejected;
 use App\Models\Cart;
@@ -18,9 +20,9 @@ use App\Services\Settings;
 use Illuminate\Database\Eloquent\Collection;
 
 /**
- * The cart as the customer sees it, computed on the server on every visit (docs/03 §3.6):
- * current prices and stock (changes are flagged once and saved), coupon re-validated,
- * shipping for the last CEP, totals, Pix price and installments.
+ * The cart computed on the server on every visit (docs/03 §3.6): current prices and stock (changes
+ * are flagged once and saved), coupon re-validated, shipping, totals, Pix price and installments.
+ * compute() holds the numbers; CreateOrder charges exactly what it returns.
  */
 class CartSummary
 {
@@ -32,8 +34,14 @@ class CartSummary
         private Settings $settings,
     ) {}
 
-    /** @return array<string, mixed> */
-    public function build(?Cart $cart, ?User $user, ?string $cep = null, ?ShippingService $service = null): array
+    /**
+     * @return array{
+     *     lines: list<array{item: CartItem, price: int, limit: int, notices: list<string>}>,
+     *     subtotal: int, discount: int, coupon: ?CouponResult, coupon_notice: ?string,
+     *     estimate: ?ShippingEstimate, shipping: ?ShippingQuote, goods: int, total: int
+     * }
+     */
+    public function compute(?Cart $cart, ?User $user, ?string $cep = null, ?ShippingService $service = null): array
     {
         $lines = [];
         $priced = [];   // buyable lines, for the coupon
@@ -43,8 +51,7 @@ class CartSummary
         foreach ($this->items($cart) as $item) {
             $variant = $item->variant;
             $color = $variant->color;
-            $product = $color->product;
-            $limit = $product->is_active ? $this->carts->limit($variant) : 0;
+            $limit = $color->product->is_active ? $this->carts->limit($variant) : 0;
             $price = $color->currentPriceCents();
             $notices = [];
 
@@ -62,84 +69,100 @@ class CartSummary
                 $item->save(); // the customer sees each change once
             }
 
-            $total = $price * $item->quantity;
             if ($limit > 0) {
-                $subtotal += $total;
-                $priced[] = ['product' => $product, 'total_cents' => $total];
+                $subtotal += $price * $item->quantity;
+                $priced[] = ['product' => $color->product, 'total_cents' => $price * $item->quantity];
                 $packages[] = ['variant' => $variant, 'quantity' => $item->quantity];
             }
-
-            $lines[] = [
-                ...$this->basics($item, $color),
-                'brand' => $product->brand->name,
-                'variant_id' => $variant->id,
-                'sizes' => $color->variants
-                    ->sortBy(fn (Variant $v) => (float) $v->size)
-                    ->map(fn (Variant $v) => ['variant_id' => $v->id, 'size' => $v->size, 'available' => $v->available() > 0])
-                    ->values()->all(),
-                'max_quantity' => max(1, $limit),
-                'available' => $limit > 0,
-                'unit_price' => Money::format($price),
-                'total' => Money::format($total),
-                'notices' => $notices,
-            ];
+            $lines[] = ['item' => $item, 'price' => $price, 'limit' => $limit, 'notices' => $notices];
         }
 
         // Coupon: re-validated every time; dropped with the reason when it no longer applies.
-        $discount = 0;
-        $freeShippingCoupon = false;
         $coupon = null;
         $couponNotice = null;
         if ($cart?->coupon_code && $priced !== []) {
             try {
-                $result = ($this->applyCoupon)($cart->coupon_code, $priced, $user);
-                $discount = $result->discountCents;
-                $freeShippingCoupon = $result->freeShipping;
-                $coupon = ['code' => $result->coupon->code, 'label' => $result->label()];
+                $coupon = ($this->applyCoupon)($cart->coupon_code, $priced, $user);
             } catch (CouponRejected $e) {
                 $couponNotice = "Cupom {$cart->coupon_code} removido. {$e->getMessage()}";
                 $cart->update(['coupon_code' => null]);
             }
         }
+        $discount = $coupon->discountCents ?? 0;
         $goods = $subtotal - $discount;
 
-        $shipping = null;
-        $shippingCents = null;
-        if ($cep !== null && $packages !== []) {
-            $estimate = ($this->quoteShipping)($cep, $packages, $subtotal, $discount, $freeShippingCoupon);
-            $chosen = $estimate->pick($service);
-            $shippingCents = $chosen?->priceCents;
-            $shipping = [...$estimate->toArray(), 'selected' => $chosen?->service->value];
-        }
+        $estimate = $cep !== null && $packages !== []
+            ? ($this->quoteShipping)($cep, $packages, $subtotal, $discount, $coupon->freeShipping ?? false)
+            : null;
+        $shipping = $estimate?->pick($service);
 
-        $total = $goods + ($shippingCents ?? 0);
-        $installments = Money::installments($total);
+        return [
+            'lines' => $lines,
+            'subtotal' => $subtotal,
+            'discount' => $discount,
+            'coupon' => $coupon,
+            'coupon_notice' => $couponNotice,
+            'estimate' => $estimate,
+            'shipping' => $shipping,
+            'goods' => $goods,
+            'total' => $goods + ($shipping->priceCents ?? 0),
+        ];
+    }
+
+    /** @return array<string, mixed> props of the cart page and the checkout summary */
+    public function build(?Cart $cart, ?User $user, ?string $cep = null, ?ShippingService $service = null): array
+    {
+        $calc = $this->compute($cart, $user, $cep, $service);
+
+        $lines = array_map(function (array $line) {
+            $item = $line['item'];
+            $color = $item->variant->color;
+
+            return [
+                ...$this->basics($item, $color),
+                'brand' => $color->product->brand->name,
+                'variant_id' => $item->variant_id,
+                'sizes' => $color->variants
+                    ->sortBy(fn (Variant $v) => (float) $v->size)
+                    ->map(fn (Variant $v) => ['variant_id' => $v->id, 'size' => $v->size, 'available' => $v->available() > 0])
+                    ->values()->all(),
+                'max_quantity' => max(1, $line['limit']),
+                'available' => $line['limit'] > 0,
+                'unit_price' => Money::format($line['price']),
+                'total' => Money::format($line['price'] * $item->quantity),
+                'notices' => $line['notices'],
+            ];
+        }, $calc['lines']);
+
+        $shippingCents = $calc['shipping']?->priceCents;
+        $installments = Money::installments($calc['total']);
         $freeMin = $this->settings->int('free_shipping_min_cents');
+        $freeShippingCoupon = $calc['coupon']->freeShipping ?? false;
 
         return [
             'items' => $lines,
             'count' => array_sum(array_column($lines, 'quantity')),
             'has_unavailable' => in_array(false, array_column($lines, 'available'), true),
-            'coupon' => $coupon,
-            'coupon_notice' => $couponNotice,
+            'coupon' => $calc['coupon'] ? ['code' => $calc['coupon']->coupon->code, 'label' => $calc['coupon']->label()] : null,
+            'coupon_notice' => $calc['coupon_notice'],
             'cep' => $cep,
-            'shipping' => $shipping,
+            'shipping' => $calc['estimate'] ? [...$calc['estimate']->toArray(), 'selected' => $calc['shipping']?->service->value] : null,
             'free_shipping' => $freeMin > 0 && ! $freeShippingCoupon && $lines !== [] ? [
-                'remaining_cents' => max(0, $freeMin - $goods),
-                'remaining' => Money::format(max(0, $freeMin - $goods)),
-                'progress' => min(100, intdiv(max(0, $goods) * 100, $freeMin)),
+                'remaining_cents' => max(0, $freeMin - $calc['goods']),
+                'remaining' => Money::format(max(0, $freeMin - $calc['goods'])),
+                'progress' => min(100, intdiv(max(0, $calc['goods']) * 100, $freeMin)),
             ] : null,
             'totals' => [
-                'subtotal' => Money::format($subtotal),
-                'discount' => $discount > 0 ? Money::format($discount) : null,
+                'subtotal' => Money::format($calc['subtotal']),
+                'discount' => $calc['discount'] > 0 ? Money::format($calc['discount']) : null,
                 'shipping' => match (true) {
                     $shippingCents === null => null,
                     $shippingCents === 0 => 'Grátis',
                     default => Money::format($shippingCents),
                 },
-                'total' => Money::format($total),
+                'total' => Money::format($calc['total']),
                 // Pix discount applies to (subtotal − coupon), never to shipping (docs/04).
-                'pix' => Money::format(Money::pixPrice($goods) + ($shippingCents ?? 0)),
+                'pix' => Money::format(Money::pixPrice($calc['goods']) + ($shippingCents ?? 0)),
                 'pix_percent' => $this->settings->int('pix_discount_percent'),
                 'installments' => $installments['count'],
                 'installment' => Money::format($installments['value_cents']),

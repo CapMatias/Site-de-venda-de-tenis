@@ -8,9 +8,14 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/**
+ * @property ReturnType $type
+ * @property ReturnStatus $status
+ * @property string $motive
+ */
 class ReturnRequest extends Model
 {
-    protected $fillable = ['order_id', 'type', 'status', 'reason', 'reverse_code', 'reverse_label_url', 'refund_id', 'new_order_id'];
+    protected $fillable = ['order_id', 'type', 'status', 'motive', 'reason', 'reverse_code', 'reverse_label_id', 'reverse_label_url', 'refund_id', 'new_order_id'];
 
     protected function casts(): array
     {

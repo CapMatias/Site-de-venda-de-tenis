@@ -4,12 +4,17 @@ namespace App\Services\Providers;
 
 use App\Contracts\ShippingProvider;
 use App\Data\Package;
+use App\Data\ShippingLabel;
 use App\Data\ShippingQuote;
+use App\Data\TrackingUpdate;
 use App\Enums\ShippingService;
 use App\Exceptions\ShippingUnavailable;
+use App\Models\Order;
+use App\Models\ReturnRequest;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\RequestException;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -119,6 +124,56 @@ class CorreiosShippingProvider implements ShippingProvider
         Cache::put(self::TOKEN_CACHE_KEY, $token, $expiresAt->subMinutes(5));
 
         return $token;
+    }
+
+    /**
+     * SRO Rastro: GET /srorastro/v1/objetos/{code}?resultado=T. Delivered = BDE/BDI/BDR with tipo 01.
+     * shortcut: field names follow the public SRO JSON (the PDF manual could not be read here); confirm them in CWS.
+     */
+    public function track(string $reference): array
+    {
+        /** @var array<string, string|null> $config */
+        $config = config('services.correios');
+
+        try {
+            /** @var list<array<string, mixed>> $events */
+            $events = $this->http($this->token($config))
+                ->get('/srorastro/v1/objetos/'.rawurlencode($reference), ['resultado' => 'T'])
+                ->throw()
+                ->json('objetos.0.eventos') ?? [];
+        } catch (ConnectionException|RequestException $e) {
+            throw new ShippingUnavailable($e->getMessage(), previous: $e);
+        }
+
+        $updates = array_map(fn (array $event) => new TrackingUpdate(
+            description: (string) ($event['descricao'] ?? ''),
+            location: trim(Arr::get($event, 'unidade.endereco.cidade', '').'/'.Arr::get($event, 'unidade.endereco.uf', ''), '/') ?: null,
+            happenedAt: Carbon::parse((string) $event['dtHrCriado']),
+            delivered: in_array($event['codigo'] ?? '', ['BDE', 'BDI', 'BDR'], true) && ($event['tipo'] ?? '') === '01',
+        ), $events);
+
+        return array_reverse($updates); // the API lists newest first
+    }
+
+    /**
+     * shortcut: the Correios reverse logistics service is SOAP (logisticaReversaWS) and needs the
+     * contract's own codes; until it is integrated the team issues the authorization in the Correios
+     * panel and attaches it to the return in the admin (Phase 6).
+     */
+    // shortcut: Correios labels (pre-postagem) are not integrated; issue them in Meu Correios and type the tracking code in the panel.
+    public function createLabel(Order $order): ShippingLabel
+    {
+        throw new ShippingUnavailable('Gere a etiqueta no Meu Correios e informe o código de rastreio no pedido.');
+    }
+
+    public function printLabels(array $labelIds): string
+    {
+        throw new ShippingUnavailable('Impressão em lote disponível só com o Melhor Envio.');
+    }
+
+    public function createReverseLabel(ReturnRequest $return): ShippingLabel
+    {
+        throw new ShippingUnavailable('Correios reverse logistics is not integrated; issue the authorization in the Correios panel.');
     }
 
     private function baseUrl(): string

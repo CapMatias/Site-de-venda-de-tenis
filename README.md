@@ -8,7 +8,51 @@ Especificação completa em `CLAUDE.md` e `docs/` (roadmap em `docs/09-roadmap.m
 - [x] Fase 1 — Catálogo (40 tênis de exemplo: `php artisan migrate:fresh --seed`)
 - [x] Fase 2 — Conta, login e CEP (login com Google só aparece com `GOOGLE_CLIENT_ID` no `.env`)
 - [x] Fase 3 — Carrinho e frete (sem `MELHORENVIO_TOKEN`/`CORREIOS_*` o frete usa a tabela de contingência por UF de `config/store.php`)
-- [ ] Fases 4 a 8
+- [x] Fase 4 — Checkout e pagamentos (Mercado Pago: Pix, cartão, boleto e conta Mercado Pago)
+- [x] Fase 5 — Pós-venda (pedidos e rastreio, avaliações, trocas/devoluções, avise-me e e-mails)
+- [x] Fase 6 — Painel admin (`/admin`): perfis, 2FA, produtos, estoque, pedidos, clientes, marketing, relatórios e configurações
+- [ ] Fases 7 e 8
+
+## Painel admin (Fase 6)
+1. Cadastre-se na loja com o e-mail do responsável e promova a conta:
+   `docker compose exec laravel.test php artisan admin:promote voce@exemplo.com`
+2. Abra http://localhost/admin. No primeiro acesso o painel exige configurar o 2FA (Google Authenticator,
+   1Password, Authy…) e mostra códigos de recuperação. Cada nova sessão pede o código.
+3. Em **Equipe**, convide as pessoas com um perfil (Gerente, Estoque, Atendimento, Marketing ou um perfil
+   criado ali). O convite chega por e-mail com link para criar a senha. As permissões são checadas no servidor
+   em toda rota; o menu só esconde o que a pessoa não pode usar.
+- Toda alteração de preço, estoque, status, estorno, cupom, configuração e equipe vai para **Auditoria**.
+- Etiquetas de envio e lote: Melhor Envio (`MELHORENVIO_TOKEN`). Com Correios o rastreio é digitado no pedido.
+- Estorno total/parcial pelo Mercado Pago, direto no pedido (perfil com `orders.refund`).
+- Promoções agendadas rodam pelo agendador (`schedule:work`), a cada minuto; ao terminar, o preço "por"
+  anterior volta, a menos que alguém o tenha mudado à mão durante a promoção.
+- Relatórios saem em CSV (`;`, UTF-8) prontos para o Excel.
+- **Configurações** muda regras comerciais sem deploy (Pix, parcelas, frete, prazos). Dados da empresa,
+  SAC, redes sociais e chaves de API continuam no `.env`.
+
+## Pós-venda (Fase 5)
+- Rastreio a cada 6 h: Melhor Envio pelo id da etiqueta; Correios pelo SRO (`CORREIOS_*`). Entrega confirmada
+  muda o pedido para "Entregue" e manda e-mail.
+- Trocas/devoluções em **Minha conta → Pedidos**: arrependimento (`regret_days`, 7), troca (`exchange_days`, 30)
+  e defeito (`defect_days`, 90). Dentro do arrependimento a etiqueta reversa sai na hora pelo Melhor Envio;
+  fora dele, ou com Correios, a equipe aprova em **Admin → Trocas**.
+- Endereço de origem das etiquetas reversas: `SHIPPING_ORIGIN_*` no `.env`. Alertas internos (pedido pago,
+  estoque baixo, chargeback, falha de webhook) vão para `STORE_ALERTS_EMAIL`.
+- Avaliações entram em moderação (**Admin → Avaliações**). Fotos são convertidas para WebP sem EXIF.
+- E-mails automáticos (agendador): lembrete de Pix/boleto (5 min), avise-me (10 min), carrinho abandonado
+  só com opt-in (1 h e 24 h, 15 min), convite para avaliar 7 dias após a entrega (diário 10:00).
+
+## Pagamentos (Mercado Pago)
+1. Em https://www.mercadopago.com.br/developers crie a aplicação e copie as credenciais **de teste** para o
+   `.env`: `MP_ACCESS_TOKEN`, `MP_PUBLIC_KEY` e, em *Webhooks*, `MP_WEBHOOK_SECRET`.
+2. Cadastre o webhook `https://SEU-DOMINIO/webhooks/mercadopago` com o evento **Pagamentos**. Em ambiente
+   local use um túnel (ex.: `cloudflared` ou `ngrok`), porque o Mercado Pago não alcança `localhost`.
+3. Deixe rodando a fila (`horizon`) e o agendador (`schedule:work`): o webhook é processado na fila e a
+   expiração de Pix/boleto roda a cada 10 min.
+4. Para testar, use os cartões e usuários de teste do Mercado Pago.
+
+Sem essas variáveis o checkout funciona até a escolha do pagamento e mostra uma mensagem amigável.
+O pedido só vira "pago" por webhook validado + consulta à API do Mercado Pago.
 
 ## Rodar localmente (Windows + Docker Desktop)
 PHP, MySQL e Redis rodam no Laravel Sail (Docker). Node roda no Windows.

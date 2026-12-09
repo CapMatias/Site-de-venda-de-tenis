@@ -204,6 +204,7 @@ class CartService
 
     private function touch(Cart $cart): void
     {
-        $cart->forceFill(['last_activity_at' => now()])->save();
+        // New activity restarts the abandoned-cart e-mails.
+        $cart->forceFill(['last_activity_at' => now(), 'abandoned_emails' => 0])->save();
     }
 }

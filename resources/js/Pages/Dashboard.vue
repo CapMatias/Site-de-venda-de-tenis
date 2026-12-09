@@ -5,6 +5,7 @@ import { Heart, MapPin, Package } from 'lucide-vue-next';
 
 defineProps({
     counts: Object,
+    lastOrder: Object,
     missingCheckoutData: Boolean,
 });
 
@@ -27,7 +28,8 @@ const page = usePage();
                 <Link href="/conta/pedidos" class="flex h-full flex-col gap-2 rounded-lg border bg-bg p-5 hover:shadow-card">
                     <Package class="h-6 w-6 text-brand" :stroke-width="1.75" />
                     <span class="font-semibold">Pedidos</span>
-                    <span class="text-sm text-ink-muted">Você ainda não fez pedidos.</span>
+                    <span v-if="lastOrder" class="text-sm text-ink-muted">{{ counts.orders }} {{ counts.orders === 1 ? 'pedido' : 'pedidos' }} · último #{{ lastOrder.number }}: {{ lastOrder.status }}</span>
+                    <span v-else class="text-sm text-ink-muted">Você ainda não fez pedidos.</span>
                 </Link>
             </li>
             <li>

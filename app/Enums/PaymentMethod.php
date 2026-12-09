@@ -10,6 +10,11 @@ enum PaymentMethod: string
     case Boleto = 'boleto';
     case Wallet = 'wallet';
 
+    public function isCard(): bool
+    {
+        return $this === self::CreditCard || $this === self::DebitCard;
+    }
+
     public function label(): string
     {
         return match ($this) {

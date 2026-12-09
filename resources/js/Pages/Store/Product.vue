@@ -383,6 +383,9 @@ const productLd = computed(() => ({
                                     <img :src="photo.url" alt="Foto enviada pelo cliente" width="80" height="80" loading="lazy" class="h-20 w-20 rounded object-cover" />
                                 </li>
                             </ul>
+                            <button type="button" class="mt-1 inline-flex min-h-11 items-center text-xs text-ink-muted hover:text-brand" @click="router.post(`/avaliacoes/${review.id}/util`, {}, { preserveScroll: true, only: ['reviews'] })">
+                                Útil ({{ review.helpful_count }})
+                            </button>
                             <div v-if="review.store_reply" class="mt-3 rounded bg-surface p-3 text-sm">
                                 <p class="font-semibold">Resposta da loja</p>
                                 <p class="mt-1 text-ink-muted">{{ review.store_reply }}</p>

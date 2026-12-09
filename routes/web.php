@@ -2,7 +2,13 @@
 
 use App\Http\Controllers\Account\AccountHomeController;
 use App\Http\Controllers\Account\AddressController;
+use App\Http\Controllers\Account\OrderController as AccountOrderController;
+use App\Http\Controllers\Account\ReturnController;
+use App\Http\Controllers\Account\ReviewController;
 use App\Http\Controllers\Account\WishlistController;
+use App\Http\Controllers\Checkout\CheckoutController;
+use App\Http\Controllers\Checkout\OrderPaymentController;
+use App\Http\Controllers\MarketingUnsubscribeController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Store\CartController;
 use App\Http\Controllers\Store\CartCouponController;
@@ -13,9 +19,11 @@ use App\Http\Controllers\Store\CepController;
 use App\Http\Controllers\Store\HomeController;
 use App\Http\Controllers\Store\PlaceholderImageController;
 use App\Http\Controllers\Store\ProductController;
+use App\Http\Controllers\Store\ReviewHelpfulController;
 use App\Http\Controllers\Store\SearchSuggestionController;
 use App\Http\Controllers\Store\ShippingQuoteController;
 use App\Http\Controllers\Store\StockAlertController;
+use App\Http\Controllers\Webhooks\MercadoPagoWebhookController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', HomeController::class)->name('home');
@@ -27,6 +35,8 @@ Route::get('/marcas', [CatalogController::class, 'brands'])->name('brands.index'
 Route::get('/marca/{brand:slug}', [CatalogController::class, 'brand'])->name('catalog.brand');
 Route::get('/produto/{product:slug}', [ProductController::class, 'show'])->name('product.show');
 Route::post('/avise-me', [StockAlertController::class, 'store'])->middleware('throttle:10,1')->name('stock-alerts.store');
+Route::post('/avaliacoes/{review}/util', ReviewHelpfulController::class)->middleware('throttle:30,1')->name('reviews.helpful');
+Route::get('/descadastrar/{user}', MarketingUnsubscribeController::class)->middleware('signed')->name('marketing.unsubscribe');
 
 Route::get('/placeholder/tenis/{hex}/{shot}.svg', [PlaceholderImageController::class, 'shoe'])
     ->whereIn('shot', ['1', '2', '3'])->where('hex', '[0-9A-Fa-f]{6}')->name('placeholder.shoe');
@@ -50,8 +60,20 @@ Route::delete('/carrinho/cupom', [CartCouponController::class, 'destroy'])->name
 Route::post('/carrinho/frete', [CartShippingController::class, 'store'])->middleware('throttle:20,1')->name('cart.shipping.store');
 Route::get('/frete', ShippingQuoteController::class)->middleware('throttle:20,1')->name('shipping.quote');
 
-// Replaced by the checkout in Phase 4.
-Route::get('/checkout', fn () => redirect()->route('cart.show')->with('error', 'O pagamento on-line estará disponível em breve.'))->name('checkout');
+// Checkout (docs/05 §5.2) and payment (docs/04) — never cached
+Route::middleware('auth')->group(function () {
+    Route::get('/checkout', [CheckoutController::class, 'show'])->name('checkout');
+    Route::patch('/checkout/identificacao', [CheckoutController::class, 'identify'])->name('checkout.identity');
+    Route::post('/checkout/entrega', [CheckoutController::class, 'delivery'])->name('checkout.delivery');
+    Route::post('/checkout/pedido', [CheckoutController::class, 'placeOrder'])->middleware('throttle:10,1')->name('checkout.place');
+    Route::get('/checkout/pedido/{order}', [OrderPaymentController::class, 'show'])->name('checkout.order');
+    Route::post('/checkout/pedido/{order}/pagamento', [OrderPaymentController::class, 'pay'])->middleware('throttle:10,1')->name('checkout.pay');
+    Route::post('/checkout/pedido/{order}/carteira', [OrderPaymentController::class, 'wallet'])->middleware('throttle:10,1')->name('checkout.wallet');
+    Route::get('/checkout/pedido/{order}/status', [OrderPaymentController::class, 'status'])->middleware('throttle:30,1')->name('checkout.status');
+    Route::post('/conta/enderecos', [AddressController::class, 'store'])->name('addresses.store');
+});
+
+Route::post('/webhooks/mercadopago', MercadoPagoWebhookController::class)->middleware('throttle:120,1')->name('webhooks.mercadopago');
 
 // Minha conta (docs/03 §3.7)
 Route::middleware(['auth', 'verified'])->group(function () {
@@ -62,15 +84,24 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/conta/dados/exportar', [ProfileController::class, 'export'])->middleware('throttle:5,1')->name('profile.export');
 
     Route::get('/conta/enderecos', [AddressController::class, 'index'])->name('addresses.index');
-    Route::post('/conta/enderecos', [AddressController::class, 'store'])->name('addresses.store');
     Route::put('/conta/enderecos/{address}', [AddressController::class, 'update'])->name('addresses.update');
     Route::post('/conta/enderecos/{address}/padrao', [AddressController::class, 'makeDefault'])->name('addresses.default');
     Route::delete('/conta/enderecos/{address}', [AddressController::class, 'destroy'])->name('addresses.destroy');
 
     Route::get('/favoritos', [WishlistController::class, 'index'])->name('wishlist.index');
+
+    // Pós-venda (docs/05 §5.3–5.5, docs/03 §3.9)
+    Route::get('/conta/pedidos', [AccountOrderController::class, 'index'])->name('account.orders');
+    Route::get('/conta/pedidos/{order}', [AccountOrderController::class, 'show'])->name('account.orders.show');
+    Route::get('/conta/pedidos/{order}/troca', [ReturnController::class, 'create'])->name('returns.create');
+    Route::post('/conta/pedidos/{order}/troca', [ReturnController::class, 'store'])->middleware('throttle:10,1')->name('returns.store');
+    Route::get('/conta/trocas', [ReturnController::class, 'index'])->name('returns.index');
+    Route::get('/conta/avaliacoes', [ReviewController::class, 'index'])->name('reviews.index');
+    Route::post('/conta/avaliacoes', [ReviewController::class, 'store'])->middleware('throttle:10,1')->name('reviews.store');
 });
 
 require __DIR__.'/auth.php';
+require __DIR__.'/admin.php';
 
 // Must stay last: /masculino, /feminino, /infantil, /ofertas and /{category-slug}.
 Route::get('/{segment}', [CatalogController::class, 'segment'])->where('segment', '[a-z0-9-]+')->name('catalog.segment');

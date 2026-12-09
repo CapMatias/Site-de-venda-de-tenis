@@ -9,6 +9,7 @@ use App\Models\Product;
 use App\Services\Catalog\CatalogFilters;
 use App\Services\Catalog\CatalogQuery;
 use App\Services\Catalog\ProductPresenter;
+use App\Services\Settings;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -16,20 +17,23 @@ class HomeController extends Controller
 {
     public function __construct(private CatalogQuery $catalog, private ProductPresenter $presenter) {}
 
-    public function __invoke(): Response
+    public function __invoke(Settings $settings): Response
     {
         $brand = Brand::query()->withCount('products')->orderByDesc('products_count')->first();
 
         $shelves = [
-            ['title' => 'Lançamentos', 'url' => '/busca?ordem=lancamentos', 'filters' => new CatalogFilters(availableOnly: true, sort: 'lancamentos')],
-            ['title' => 'Mais vendidos', 'url' => '/busca?ordem=mais-vendidos', 'filters' => new CatalogFilters(availableOnly: true, sort: 'mais-vendidos')],
-            ['title' => 'Ofertas', 'url' => '/ofertas', 'filters' => new CatalogFilters(offersOnly: true, availableOnly: true, sort: 'maior-desconto')],
-            ['title' => 'Para correr', 'url' => '/corrida', 'filters' => new CatalogFilters(contextCategory: 'corrida', availableOnly: true, sort: 'mais-vendidos')],
+            'lancamentos' => ['title' => 'Lançamentos', 'url' => '/busca?ordem=lancamentos', 'filters' => new CatalogFilters(availableOnly: true, sort: 'lancamentos')],
+            'mais-vendidos' => ['title' => 'Mais vendidos', 'url' => '/busca?ordem=mais-vendidos', 'filters' => new CatalogFilters(availableOnly: true, sort: 'mais-vendidos')],
+            'ofertas' => ['title' => 'Ofertas', 'url' => '/ofertas', 'filters' => new CatalogFilters(offersOnly: true, availableOnly: true, sort: 'maior-desconto')],
+            'corrida' => ['title' => 'Para correr', 'url' => '/corrida', 'filters' => new CatalogFilters(contextCategory: 'corrida', availableOnly: true, sort: 'mais-vendidos')],
         ];
 
         if ($brand) {
-            $shelves[] = ['title' => "Destaques {$brand->name}", 'url' => "/marca/{$brand->slug}", 'filters' => new CatalogFilters(contextBrand: $brand->slug, availableOnly: true)];
+            $shelves['marca'] = ['title' => "Destaques {$brand->name}", 'url' => "/marca/{$brand->slug}", 'filters' => new CatalogFilters(contextBrand: $brand->slug, availableOnly: true)];
         }
+
+        // Marketing picks which shelves show (admin → Marketing → Home).
+        $shelves = array_values(array_intersect_key($shelves, array_flip($settings->get('home_shelves', array_keys($shelves)))));
 
         return Inertia::render('Store/Home', [
             'banners' => Banner::query()->live()->get()->map(fn (Banner $b) => [
