@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 360" width="1200" height="360" role="img" aria-label="Loja de Tênis: e-commerce de tênis em Laravel e Vue">
+  <style>
+    .t { font-family: 'Segoe UI', Helvetica, Arial, sans-serif; fill: #fff; }
+    .title { font-size: 64px; font-weight: 800; letter-spacing: -1.5px; }
+    .sub { font-size: 22px; opacity: .85; }
+    .chip { font-size: 15px; font-weight: 600; }
+    .fade { opacity: 0; animation: in .8s ease-out forwards; }
+    .d1 { animation-delay: .15s } .d2 { animation-delay: .35s } .d3 { animation-delay: .55s }
+    .shoe { animation: run .9s ease-in-out infinite; transform-origin: 200px 230px; }
+    .upper { animation: hue 8s linear infinite; }
+    .shadow { animation: squash .9s ease-in-out infinite; transform-origin: 905px 300px; }
+    .speed line { stroke: #fff; stroke-width: 5; stroke-linecap: round; opacity: 0; animation: zip .9s linear infinite; }
+    .speed line:nth-child(2) { animation-delay: .3s } .speed line:nth-child(3) { animation-delay: .6s }
+    .orb { animation: drift 12s ease-in-out infinite alternate; }
+    @keyframes in { from { opacity: 0; transform: translateY(12px) } to { opacity: 1; transform: none } }
+    @keyframes run { 0%,100% { transform: translateY(0) rotate(0) } 50% { transform: translateY(-18px) rotate(-4deg) } }
+    @keyframes squash { 0%,100% { transform: scaleX(1); opacity: .25 } 50% { transform: scaleX(.75); opacity: .12 } }
+    @keyframes zip { 0% { opacity: 0; transform: translateX(40px) } 30% { opacity: .7 } 100% { opacity: 0; transform: translateX(-60px) } }
+    @keyframes hue { 0%,100% { fill: #14b8a6 } 25% { fill: #f97316 } 50% { fill: #ec4899 } 75% { fill: #2563eb } }
+    @keyframes drift { from { transform: translate(0,0) } to { transform: translate(-40px,20px) } }
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important; opacity: 1 !important } }
+  </style>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0f766e"/>
+      <stop offset="1" stop-color="#15181c"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="360" rx="24" fill="url(#bg)"/>
+  <circle class="orb" cx="1180" cy="10" r="260" fill="#fff" opacity=".07"/>
+  <circle class="orb" cx="40" cy="380" r="200" fill="#fff" opacity=".05"/>
+
+  <text class="t chip fade" x="64" y="88" fill-opacity=".9">👟  E-COMMERCE BRASILEIRO</text>
+  <text class="t title fade d1" x="60" y="162">Loja de Tênis</text>
+  <text class="t sub fade d2" x="64" y="206">Catálogo, carrinho com frete, Pix, cartão e boleto,</text>
+  <text class="t sub fade d2" x="64" y="236">pós-venda e painel com perfis de acesso.</text>
+  <g class="fade d3">
+    <rect x="64" y="266" width="128" height="36" rx="18" fill="#fff" fill-opacity=".14"/>
+    <text class="t chip" x="128" y="290" text-anchor="middle">Laravel 13</text>
+    <rect x="204" y="266" width="96" height="36" rx="18" fill="#fff" fill-opacity=".14"/>
+    <text class="t chip" x="252" y="290" text-anchor="middle">Vue 3</text>
+    <rect x="312" y="266" width="150" height="36" rx="18" fill="#fff" fill-opacity=".14"/>
+    <text class="t chip" x="387" y="290" text-anchor="middle">Inertia + SSR</text>
+    <rect x="474" y="266" width="160" height="36" rx="18" fill="#f97316"/>
+    <text class="t chip" x="554" y="290" text-anchor="middle">Mercado Pago</text>
+  </g>
+
+  <g class="speed">
+    <line x1="700" y1="170" x2="760" y2="170"/>
+    <line x1="680" y1="210" x2="750" y2="210"/>
+    <line x1="710" y1="250" x2="760" y2="250"/>
+  </g>
+  <ellipse class="shadow" cx="905" cy="300" rx="150" ry="10" fill="#000"/>
+  <g transform="translate(700 0)"><g class="shoe">
+    <path d="M58 262 L352 262 Q356 286 330 288 L74 288 Q52 286 58 262 Z" fill="#fff" stroke="#d5d9de" stroke-width="3"/>
+    <path class="upper" d="M60 262 C56 226 74 206 116 200 L176 190 C198 160 222 142 252 146 C276 150 292 178 312 204 C336 220 352 236 352 262 Z" fill="#14b8a6" stroke="#15181c" stroke-opacity=".25" stroke-width="3"/>
+    <path d="M196 184 L214 214 M212 172 L232 204 M228 162 L250 194" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".85"/>
+    <path d="M86 236 C140 228 210 226 300 232" stroke="#fff" stroke-width="5" fill="none" opacity=".5"/>
+    <circle cx="300" cy="214" r="7" fill="#fff" opacity=".6"/>
+  </g></g>
+</svg>
