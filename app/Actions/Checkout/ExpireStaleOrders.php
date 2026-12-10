@@ -34,7 +34,7 @@ class ExpireStaleOrders
             ->where('status', OrderStatus::PendingPayment)
             ->where('created_at', '<', now()->subMinutes($minutes))
             ->with(['items', 'payments' => fn ($query) => $query->latest('id')])
-            ->each(function (Order $order) use (&$canceled) {
+            ->eachById(function (Order $order) use (&$canceled) {
                 try {
                     if ($this->expire($order)) {
                         $canceled++;
@@ -67,7 +67,7 @@ class ExpireStaleOrders
 
         $this->lifecycle->cancel($order, 'Prazo de pagamento esgotado.');
 
-        return true;
+        return $order->status === OrderStatus::Canceled;
     }
 
     private function overdue(Payment $payment): bool

@@ -24,7 +24,7 @@ class SendPaymentReminders
                 ->where(fn ($pix) => $pix->where('method', PaymentMethod::Pix)->where('created_at', '<=', now()->subMinutes(20))->where('expires_at', '>', now()))
                 ->orWhere(fn ($boleto) => $boleto->where('method', PaymentMethod::Boleto)->whereBetween('expires_at', [now(), now()->addDay()])))
             ->with('order.user')
-            ->each(function (Payment $payment) use (&$sent) {
+            ->eachById(function (Payment $payment) use (&$sent) {
                 Mail::to($payment->order->user)->queue(new OrderUpdateMail($payment->order, $payment->method === PaymentMethod::Pix ? 'pix_reminder' : 'boleto_reminder'));
                 $payment->update(['reminded_at' => now()]);
                 $sent++;

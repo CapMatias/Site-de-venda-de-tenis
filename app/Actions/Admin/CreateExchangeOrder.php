@@ -48,7 +48,7 @@ class CreateExchangeOrder
                     'color_name' => $variant->color->name,
                     'size' => $variant->size,
                     'sku' => $variant->sku,
-                    'image_path' => $variant->color->images->sortBy('position')->first()?->path,
+                    'image_path' => $variant->color->images->sortBy('position')->first()?->url(),
                     'unit_cents' => 0,
                     'quantity' => $item->quantity,
                 ]);

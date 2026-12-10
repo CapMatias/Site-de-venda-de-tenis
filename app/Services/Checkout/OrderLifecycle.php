@@ -96,21 +96,30 @@ class OrderLifecycle
 
     public function cancel(Order $order, string $note): void
     {
-        if ($order->status !== OrderStatus::PendingPayment) {
-            $this->ignored($order, OrderStatus::Canceled); // paid orders are canceled with a refund in the admin (Phase 6)
+        $canceled = DB::transaction(function () use ($order, $note) {
+            // Lock and re-read: a webhook may have paid the order since the caller loaded it.
+            Order::query()->whereKey($order->id)->lockForUpdate()->value('id');
+            $order->refresh();
+            if ($order->status !== OrderStatus::PendingPayment) {
+                $this->ignored($order, OrderStatus::Canceled); // paid orders are canceled with a refund in the admin (Phase 6)
 
-            return;
-        }
-
-        foreach ($order->items as $item) {
-            if ($item->variant_id !== null) {
-                DB::update('UPDATE variants SET reserved = GREATEST(CAST(reserved AS SIGNED) - ?, 0) WHERE id = ?', [$item->quantity, $item->variant_id]);
+                return false;
             }
-        }
 
-        $order->update(['status' => OrderStatus::Canceled]);
-        $this->event($order, $note);
-        Mail::to($order->user)->queue(new OrderUpdateMail($order, 'canceled'));
+            foreach ($order->items as $item) {
+                if ($item->variant_id !== null) {
+                    DB::update('UPDATE variants SET reserved = GREATEST(CAST(reserved AS SIGNED) - ?, 0) WHERE id = ?', [$item->quantity, $item->variant_id]);
+                }
+            }
+
+            $order->update(['status' => OrderStatus::Canceled]);
+            $this->event($order, $note);
+
+            return true;
+        });
+        if ($canceled) {
+            Mail::to($order->user)->queue(new OrderUpdateMail($order, 'canceled'));
+        }
     }
 
     /** Label generated (admin, Phase 6): tracking code and link go to the customer. */

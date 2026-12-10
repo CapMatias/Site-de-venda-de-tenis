@@ -9,6 +9,7 @@ use App\Models\Order;
 use App\Models\Refund;
 use App\Models\Variant;
 use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -140,7 +141,15 @@ it('refunds a return by what was paid for the pairs, after coupon and Pix discou
     $return = $order->returnRequests()->create(['type' => 'return', 'status' => ReturnStatus::Received, 'motive' => 'regret', 'reason' => 'Não gostei']);
     $return->items()->create(['order_item_id' => $order->items()->orderBy('id')->first()->id, 'quantity' => 1]);
 
-    asStaff($this, staffUser('Gerente'))->post("/admin/trocas/{$return->id}/concluir", ['action' => 'refund'])->assertSessionHas('success');
+    $manager = staffUser('Gerente');
+    $busy = Cache::lock("return:{$return->id}", 60); // another click is still running
+    $busy->get();
+    asStaff($this, $manager)->post("/admin/trocas/{$return->id}/concluir", ['action' => 'refund'])->assertSessionHas('error');
+    expect(Refund::query()->count())->toBe(0);
+    $busy->release();
+
+    asStaff($this, $manager)->post("/admin/trocas/{$return->id}/concluir", ['action' => 'refund'])->assertSessionHas('success');
+    asStaff($this, $manager)->post("/admin/trocas/{$return->id}/concluir", ['action' => 'refund'])->assertStatus(422);
 
     expect(Refund::query()->sole()->amount_cents)->toBe(8550) // R$ 100 × (200 − 20 − 9) / 200
         ->and($order->fresh()->status)->toBe(OrderStatus::PartiallyRefunded)

@@ -16,9 +16,11 @@ use App\Models\StockMovement;
 use App\Models\User;
 use App\Services\Audit;
 use App\Services\Money;
+use Closure;
 use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Inertia\Inertia;
@@ -94,6 +96,11 @@ class ReturnController extends Controller
 
     public function receive(Request $request, ReturnRequest $return): RedirectResponse
     {
+        return $this->oneAtATime($return, fn () => $this->receiveLocked($request, $return->refresh()));
+    }
+
+    private function receiveLocked(Request $request, ReturnRequest $return): RedirectResponse
+    {
         abort_unless(in_array($return->status, [ReturnStatus::Approved, ReturnStatus::LabelIssued, ReturnStatus::InTransit], true), 422, 'Aprove a solicitação antes de receber.');
 
         DB::transaction(function () use ($return, $request) {
@@ -113,6 +120,20 @@ class ReturnController extends Controller
     public function resolve(Request $request, #[CurrentUser] User $user, ReturnRequest $return, RefundPayment $refund, CreateExchangeOrder $exchange): RedirectResponse
     {
         $data = $request->validate(['action' => ['required', 'in:refund,exchange']]);
+
+        return $this->oneAtATime($return, fn () => $this->resolveLocked($data, $user, $return->refresh(), $refund, $exchange));
+    }
+
+    /** A double click must not restock or refund twice: one request per return, status re-read inside. */
+    private function oneAtATime(ReturnRequest $return, Closure $work): RedirectResponse
+    {
+        return Cache::lock("return:{$return->id}", 60)->get($work)
+            ?: back()->with('error', 'Esta solicitação já está sendo processada. Atualize a página.');
+    }
+
+    /** @param  array{action: string}  $data */
+    private function resolveLocked(array $data, User $user, ReturnRequest $return, RefundPayment $refund, CreateExchangeOrder $exchange): RedirectResponse
+    {
         abort_unless($return->status === ReturnStatus::Received, 422, 'Confirme o recebimento antes de concluir.');
         $return->load('order', 'items.orderItem');
 

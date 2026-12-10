@@ -19,7 +19,7 @@ class SendReviewInvites
             ->whereNull('review_invited_at')
             ->where('delivered_at', '<=', now()->subDays(7))
             ->with('user')
-            ->each(function (Order $order) use (&$sent) {
+            ->eachById(function (Order $order) use (&$sent) {
                 Mail::to($order->user)->queue(new OrderUpdateMail($order, 'review_invite'));
                 $order->update(['review_invited_at' => now()]);
                 $sent++;

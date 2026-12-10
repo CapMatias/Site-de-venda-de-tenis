@@ -12,7 +12,7 @@
 ![Tailwind](https://img.shields.io/badge/Tailwind-3-06B6D4?logo=tailwindcss&logoColor=white)
 ![MySQL](https://img.shields.io/badge/MySQL-8-4479A1?logo=mysql&logoColor=white)
 ![Redis](https://img.shields.io/badge/Redis-Horizon-DC382D?logo=redis&logoColor=white)
-![Testes](https://img.shields.io/badge/testes-188%20passando-15803d?logo=pest&logoColor=white)
+![Testes](https://img.shields.io/badge/testes-193%20passando-15803d?logo=pest&logoColor=white)
 ![Larastan](https://img.shields.io/badge/Larastan-sem%20erros-0f766e)
 
 **E-commerce completo de tênis para o Brasil:** vitrine rápida com SSR, frete por CEP, Pix, cartão e boleto

@@ -11,13 +11,8 @@ use App\Actions\Checkout\ReconcilePayments;
 use App\Models\User;
 use App\Support\AdminPermissions;
 use Database\Seeders\RolesSeeder;
-use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
-
-Artisan::command('inspire', function () {
-    $this->comment(Inspiring::quote());
-})->purpose('Display an inspiring quote');
 
 // docs/04 "Expiração e conciliação"
 Schedule::call(fn () => app(ExpireStaleOrders::class)())->everyTenMinutes()->name('orders:expire')->withoutOverlapping();

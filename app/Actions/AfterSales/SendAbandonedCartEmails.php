@@ -16,7 +16,8 @@ class SendAbandonedCartEmails
     {
         $sent = 0;
 
-        foreach ([1 => now()->subHour(), 2 => now()->subDay()] as $stage => $quietSince) {
+        // Stage 2 first: a cart that gets stage 1 in this run must not also get stage 2 right after it.
+        foreach ([2 => now()->subDay(), 1 => now()->subHour()] as $stage => $quietSince) {
             Cart::query()
                 ->whereNotNull('user_id')
                 ->where('abandoned_emails', $stage - 1)
@@ -24,7 +25,7 @@ class SendAbandonedCartEmails
                 ->has('items')
                 ->whereHas('user', fn ($user) => $user->where('marketing_opt_in', true))
                 ->with('user')
-                ->each(function (Cart $cart) use ($stage, &$sent) {
+                ->eachById(function (Cart $cart) use ($stage, &$sent) {
                     Mail::to($cart->user)->queue(new AbandonedCartMail($cart, $stage));
                     $cart->update(['abandoned_emails' => $stage, 'abandoned_notified_at' => now()]);
                     $sent++;

@@ -12,9 +12,9 @@ class ApplyPromotions
     public function __invoke(): void
     {
         Promotion::query()->where('status', 'scheduled')->where('starts_at', '<=', now())->where('ends_at', '>', now())
-            ->each(fn (Promotion $p) => $this->start($p));
+            ->eachById(fn (Promotion $p) => $this->start($p));
         Promotion::query()->whereIn('status', ['scheduled', 'active'])->where('ends_at', '<=', now())
-            ->each(fn (Promotion $p) => $this->end($p));
+            ->eachById(fn (Promotion $p) => $this->end($p));
     }
 
     public function start(Promotion $promotion): void

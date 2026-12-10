@@ -27,7 +27,7 @@ class TrackShipments
             ->where(fn ($query) => $query
                 ->where(fn ($shipped) => $shipped->where('status', OrderStatus::Shipped)->where(fn ($q) => $q->whereNotNull('shipping_label_id')->orWhereNotNull('tracking_code')))
                 ->orWhere(fn ($preparing) => $preparing->where('status', OrderStatus::Preparing)->whereNotNull('shipping_label_id')))
-            ->each(function (Order $order) use (&$delivered) {
+            ->eachById(function (Order $order) use (&$delivered) {
                 $updates = $this->track((string) ($order->shipping_label_id ?? $order->tracking_code));
 
                 foreach ($updates as $update) {
@@ -56,7 +56,7 @@ class TrackShipments
         ReturnRequest::query()
             ->where('status', ReturnStatus::LabelIssued)
             ->whereNotNull('reverse_label_id')
-            ->each(function (ReturnRequest $return) {
+            ->eachById(function (ReturnRequest $return) {
                 if (collect($this->track((string) $return->reverse_label_id))->contains(fn (TrackingUpdate $update) => $update->posted)) {
                     $return->update(['status' => ReturnStatus::InTransit]);
                 }

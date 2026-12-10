@@ -1,6 +1,7 @@
 <?php
 
 use App\Actions\Checkout\ExpireStaleOrders;
+use App\Actions\Checkout\ReconcilePayments;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
 use App\Mail\AdminAlertMail;
@@ -362,6 +363,43 @@ it('cancels the order and releases the stock when the Pix expires unpaid', funct
         ->and($order->payments()->sole()->status)->toBe(PaymentStatus::Expired)
         ->and($variant->fresh()->only(['stock', 'reserved']))->toBe(['stock' => 5, 'reserved' => 0]);
     Mail::assertQueued(OrderUpdateMail::class, fn (OrderUpdateMail $mail) => $mail->kind === 'canceled');
+});
+
+it('does not cancel an order that the webhook paid while it was expiring', function () {
+    $user = buyer();
+    $variant = shoe(stock: 5);
+    $order = placeOrder($this, $user, $variant);
+    Http::fake([
+        'api.mercadopago.com/v1/payments' => Http::response(mpPayment(['id' => 557, 'external_reference' => (string) $order->id])),
+        'api.mercadopago.com/v1/payments/*' => function (Request $request) use ($order) {
+            if ($request->method() === 'PUT') { // the approval webhook lands between our check and the cancel
+                Order::query()->whereKey($order->id)->update(['status' => OrderStatus::Paid->value]);
+            }
+
+            return Http::response(mpPayment(['id' => 557, 'external_reference' => (string) $order->id]));
+        },
+    ]);
+    $this->actingAs($user)->post("/checkout/pedido/{$order->number}/pagamento", ['method' => 'pix']);
+
+    $this->travel(31)->minutes();
+
+    expect(app(ExpireStaleOrders::class)())->toBe(0)
+        ->and($order->fresh()->status)->toBe(OrderStatus::Paid)
+        ->and($variant->fresh()->reserved)->toBe(1);
+});
+
+it('reconciles a card still in analysis days after the purchase', function () {
+    $user = buyer();
+    $order = placeOrder($this, $user, shoe());
+    fakeMercadoPago(
+        mpPayment(['external_reference' => (string) $order->id]),
+        find: mpPayment(['status' => 'approved', 'status_detail' => 'accredited', 'external_reference' => (string) $order->id]),
+    );
+    $this->actingAs($user)->post("/checkout/pedido/{$order->number}/pagamento", ['method' => 'pix']);
+    $order->payments()->sole()->forceFill(['status' => PaymentStatus::InProcess, 'created_at' => now()->subDays(5)])->save();
+
+    expect(app(ReconcilePayments::class)())->toBe(1)
+        ->and($order->fresh()->status)->toBe(OrderStatus::Paid);
 });
 
 it('keeps a canceled order canceled when a late payment is approved, and flags the refund', function () {

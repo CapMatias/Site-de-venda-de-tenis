@@ -221,6 +221,14 @@ it('sends abandoned cart e-mails only with opt-in, after 1 h and 24 h', function
     Mail::assertQueued(AbandonedCartMail::class, 2);
 });
 
+it('never sends both abandoned cart e-mails in the same run', function () {
+    $cart = Cart::query()->create(['user_id' => User::factory()->create(['marketing_opt_in' => true])->id, 'last_activity_at' => now()->subDays(2)]);
+    $cart->items()->create(['variant_id' => afterSalesVariant()->id, 'quantity' => 1, 'unit_price_cents' => 10000]);
+
+    expect(app(SendAbandonedCartEmails::class)())->toBe(1)
+        ->and($cart->fresh()->abandoned_emails)->toBe(1);
+});
+
 it('reminds about open Pix payments once', function () {
     $order = afterSalesOrder(['status' => OrderStatus::PendingPayment, 'delivered_at' => null]);
     $payment = $order->payments()->create([
