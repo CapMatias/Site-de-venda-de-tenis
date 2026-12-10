@@ -118,7 +118,11 @@ class ReturnController extends Controller
 
         if ($data['action'] === 'refund') {
             abort_unless($user->can('orders.refund'), 403, 'Estornar exige a permissão de estorno.');
-            $amount = (int) $return->items->sum(fn (ReturnItem $i) => $i->orderItem->unit_cents * $i->quantity);
+            // Refund what was actually paid for these pairs: coupon and Pix discounts are shared pro rata.
+            $order = $return->order;
+            $items = (int) $return->items->sum(fn (ReturnItem $i) => $i->orderItem->unit_cents * $i->quantity);
+            $paidGoods = $order->subtotal_cents - $order->discount_cents - $order->pix_discount_cents;
+            $amount = $order->subtotal_cents > 0 ? intdiv($items * $paidGoods, $order->subtotal_cents) : 0;
             try {
                 $result = $refund($return->order, $amount, "Devolução #{$return->id}", $user);
             } catch (PaymentFailed $e) {

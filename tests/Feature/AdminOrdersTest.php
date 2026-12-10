@@ -127,3 +127,23 @@ it('runs an exchange from approval to the new order', function () {
         ->and($wanted->fresh()->only(['stock', 'reserved']))->toBe(['stock' => 2, 'reserved' => 0]);
     Mail::assertQueued(ReturnUpdateMail::class, fn ($m) => $m->kind === 'completed');
 });
+
+it('refunds a return by what was paid for the pairs, after coupon and Pix discounts', function () {
+    Http::fake(['api.mercadopago.com/v1/payments/*/refunds' => Http::response(['id' => 9003])]);
+    // 2 pairs of R$ 100: coupon −R$ 20, Pix −R$ 9, shipping R$ 15 → paid R$ 186.
+    $order = adminOrder(OrderStatus::Delivered, [
+        'delivered_at' => now()->subDays(3), 'subtotal_cents' => 20000, 'discount_cents' => 2000,
+        'pix_discount_cents' => 900, 'shipping_cents' => 1500, 'total_cents' => 18600,
+    ]);
+    $order->items()->create(['variant_id' => null, 'product_name' => 'Outro', 'color_name' => 'Branco', 'size' => '41', 'sku' => 'SKU-B'.$order->id, 'unit_cents' => 10000, 'quantity' => 1]);
+    $order->payments()->sole()->update(['amount_cents' => 18600]);
+    $return = $order->returnRequests()->create(['type' => 'return', 'status' => ReturnStatus::Received, 'motive' => 'regret', 'reason' => 'Não gostei']);
+    $return->items()->create(['order_item_id' => $order->items()->orderBy('id')->first()->id, 'quantity' => 1]);
+
+    asStaff($this, staffUser('Gerente'))->post("/admin/trocas/{$return->id}/concluir", ['action' => 'refund'])->assertSessionHas('success');
+
+    expect(Refund::query()->sole()->amount_cents)->toBe(8550) // R$ 100 × (200 − 20 − 9) / 200
+        ->and($order->fresh()->status)->toBe(OrderStatus::PartiallyRefunded)
+        ->and($return->fresh()->status)->toBe(ReturnStatus::Completed);
+    Http::assertSent(fn (Request $r) => (float) $r['amount'] === 85.5);
+});

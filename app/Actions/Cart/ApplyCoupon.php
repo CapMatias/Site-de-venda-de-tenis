@@ -7,6 +7,7 @@ use App\Enums\CouponType;
 use App\Enums\OrderStatus;
 use App\Exceptions\CouponRejected;
 use App\Models\Coupon;
+use App\Models\Order;
 use App\Models\Product;
 use App\Models\User;
 use App\Services\Money;
@@ -35,14 +36,16 @@ class ApplyCoupon
         if ($coupon->ends_at?->isPast()) {
             throw new CouponRejected('Este cupom expirou.');
         }
-        if ($coupon->max_uses !== null && $coupon->used_count >= $coupon->max_uses) {
+        // Uses are recorded at payment, so unpaid orders with the coupon count too (no stacking Pix orders).
+        $unpaid = fn () => Order::query()->where('status', OrderStatus::PendingPayment)->where('coupon_code', $coupon->code);
+        if ($coupon->max_uses !== null && $coupon->used_count + $unpaid()->count() >= $coupon->max_uses) {
             throw new CouponRejected('Este cupom esgotou.');
         }
         if ($user === null && ($coupon->first_purchase_only || $coupon->uses_per_user !== null)) {
             throw new CouponRejected('Entre na sua conta para usar este cupom.');
         }
         if ($user !== null && $coupon->uses_per_user !== null
-            && $coupon->redemptions()->where('user_id', $user->id)->count() >= $coupon->uses_per_user) {
+            && $coupon->redemptions()->where('user_id', $user->id)->count() + $unpaid()->where('user_id', $user->id)->count() >= $coupon->uses_per_user) {
             throw new CouponRejected('Você já usou este cupom.');
         }
         if ($user !== null && $coupon->first_purchase_only

@@ -3,6 +3,7 @@
 use App\Actions\Checkout\ExpireStaleOrders;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
+use App\Mail\AdminAlertMail;
 use App\Mail\OrderUpdateMail;
 use App\Models\Address;
 use App\Models\Order;
@@ -374,11 +375,15 @@ it('keeps a canceled order canceled when a late payment is approved, and flags t
     $this->actingAs($user)->post("/checkout/pedido/{$order->number}/pagamento", ['method' => 'pix']);
     $order->fresh()->update(['status' => OrderStatus::Canceled]);
 
+    config(['store.alerts_email' => 'alertas@loja.test']);
     mpWebhook($this, '556')->assertOk();
+    mpWebhook($this, '556', notificationId: '9002')->assertOk(); // payment.updated for the same payment
 
     expect($order->fresh()->status)->toBe(OrderStatus::Canceled)
         ->and($variant->fresh()->stock)->toBe(5)
-        ->and($order->events()->where('note', 'like', '%estornar pelo painel%')->where('visible_to_customer', false)->exists())->toBeTrue();
+        ->and($order->events()->where('note', 'like', '%estornar pelo painel%')->where('visible_to_customer', false)->count())->toBe(1);
+    Mail::assertQueued(AdminAlertMail::class, 1);
+    Mail::assertQueued(AdminAlertMail::class, fn (AdminAlertMail $mail) => str_contains($mail->title, 'pedido cancelado'));
 });
 
 it('cancels orders that never got a payment after 30 minutes', function () {

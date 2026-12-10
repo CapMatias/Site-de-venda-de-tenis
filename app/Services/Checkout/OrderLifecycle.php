@@ -29,8 +29,14 @@ class OrderLifecycle
     {
         if ($order->status !== OrderStatus::PendingPayment) {
             $this->ignored($order, OrderStatus::Paid);
-            if ($order->status === OrderStatus::Canceled) {
-                $this->event($order, 'Pagamento aprovado depois do cancelamento: estornar pelo painel.', visible: false);
+            $note = 'Pagamento aprovado depois do cancelamento: estornar pelo painel.';
+            // Repeated webhooks for the same payment alert only once.
+            if ($order->status === OrderStatus::Canceled && ! $order->events()->where('note', $note)->exists()) {
+                $this->event($order, $note, visible: false);
+                AdminAlertMail::notify("Pagamento recebido em pedido cancelado #{$order->number}", [
+                    'O cliente pagou '.Money::format($payment->amount_cents)." ({$payment->method->label()}) depois que o pedido foi cancelado.",
+                    'Estorne pelo painel em Pedidos ou fale com o cliente para refazer a compra.',
+                ]);
             }
 
             return;

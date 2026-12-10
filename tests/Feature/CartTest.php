@@ -227,6 +227,24 @@ it('limits first-purchase and single-use coupons', function () {
         ->assertSessionHasErrors(['code' => 'Você já usou este cupom.']);
 });
 
+it('counts unpaid orders against coupon limits', function () {
+    $user = User::factory()->create();
+    $this->actingAs($user)->post('/carrinho/itens', ['variant_id' => cartVariant()->id, 'quantity' => 1]);
+    makeCoupon(['code' => 'UMAVEZ', 'uses_per_user' => 1]);
+    makeCoupon(['code' => 'ULTIMO', 'max_uses' => 1, 'used_count' => 0]);
+    $mine = paidOrder($user);
+    $mine->update(['status' => OrderStatus::PendingPayment, 'coupon_code' => 'UMAVEZ']);
+    paidOrder(User::factory()->create())->update(['status' => OrderStatus::PendingPayment, 'coupon_code' => 'ULTIMO']);
+
+    $this->actingAs($user)->post('/carrinho/cupom', ['code' => 'UMAVEZ'])
+        ->assertSessionHasErrors(['code' => 'Você já usou este cupom.']);
+    $this->actingAs($user)->post('/carrinho/cupom', ['code' => 'ULTIMO'])
+        ->assertSessionHasErrors(['code' => 'Este cupom esgotou.']);
+
+    $mine->update(['status' => OrderStatus::Canceled]); // expired Pix frees the coupon again
+    $this->actingAs($user)->post('/carrinho/cupom', ['code' => 'UMAVEZ'])->assertSessionHasNoErrors();
+});
+
 it('asks guests to sign in for account-bound coupons', function () {
     makeCoupon(['code' => 'PRIMEIRA', 'first_purchase_only' => true]);
     $token = guestCart($this, cartVariant());
